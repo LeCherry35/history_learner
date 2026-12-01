@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LEVEL_LABELS, type MixedQuestion } from '../testMix';
+import { trText, useLang } from '../i18n';
+import type { MixedQuestion } from '../testMix';
 
 export type QuizMode = 'end' | 'instant';
 
@@ -7,19 +8,15 @@ interface Props {
   questions: MixedQuestion[];
   /** `end`: judged on Check; `instant`: each question is judged and locked once answered. */
   mode: QuizMode;
+  topicTitle: (q: MixedQuestion) => string;
   /** Reshuffles and restarts the quiz. */
   onRetry: () => void;
   /** Opens the visual block; shown after Check when there is one. */
   onNext?: () => void;
 }
 
-const VERDICT = {
-  correct: '✓ Correct',
-  wrong: '✗ Wrong',
-  unanswered: '— Not answered',
-} as const;
-
-export default function TestPage({ questions, mode, onRetry, onNext }: Props) {
+export default function TestPage({ questions, mode, topicTitle, onRetry, onNext }: Props) {
+  const { lang, t } = useLang();
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [locked, setLocked] = useState<Set<number>>(new Set());
   const [checked, setChecked] = useState(false);
@@ -36,16 +33,17 @@ export default function TestPage({ questions, mode, onRetry, onNext }: Props) {
   return (
     <>
       {questions.map((q, i) => {
+        const tr = (text: string) => trText(q.tr, lang, text);
         const revealed = checked || locked.has(i);
         const verdict = !revealed ? null : picked[i] === undefined ? 'unanswered' : picked[i] === q.answer ? 'correct' : 'wrong';
         return (
           <div key={i} className={`test-card ${verdict ?? ''}`}>
             <div className="test-topic">
-              <span className={`badge level-${q.level}`}>{LEVEL_LABELS[q.level]}</span> {q.topic}
+              <span className={`badge level-${q.level}`}>{t.level[q.level]}</span> {topicTitle(q)}
             </div>
             <div className="test-q">
-              <span>{i + 1}. {q.q}</span>
-              {verdict && <span className={`test-verdict ${verdict}`}>{VERDICT[verdict]}</span>}
+              <span>{i + 1}. {tr(q.q)}</span>
+              {verdict && <span className={`test-verdict ${verdict}`}>{t.verdict[verdict]}</span>}
             </div>
             {q.options.map((opt, j) => {
               const state = !revealed ? '' : j === q.answer ? 'right' : picked[i] === j ? 'wrong' : '';
@@ -58,11 +56,11 @@ export default function TestPage({ questions, mode, onRetry, onNext }: Props) {
                     disabled={revealed}
                     onChange={() => pick(i, j)}
                   />
-                  {opt}
+                  {tr(opt)}
                 </label>
               );
             })}
-            {revealed && q.explain && <div className="test-explain">{q.explain}</div>}
+            {revealed && q.explain && <div className="test-explain">{tr(q.explain)}</div>}
           </div>
         );
       })}
@@ -76,15 +74,15 @@ export default function TestPage({ questions, mode, onRetry, onNext }: Props) {
               <span className="wrong">✗ {answered - right}</span>
               <span className="unanswered">— {questions.length - answered}</span>
             </span>
-            <button className={onNext ? 'ghost' : ''} onClick={onRetry}>Retry</button>
-            {onNext && <button onClick={onNext}>Next: Connections →</button>}
+            <button className={onNext ? 'ghost' : ''} onClick={onRetry}>{t.retry}</button>
+            {onNext && <button onClick={onNext}>{t.nextConnections}</button>}
           </>
         ) : (
           <>
             <span className="muted">
-              {locked.size > 0 && `Right ${lockedRight} of ${locked.size} · `}Answered {answered} / {questions.length}
+              {locked.size > 0 && t.rightSoFar(lockedRight, locked.size)}{t.answered(answered, questions.length)}
             </span>
-            <button onClick={() => setChecked(true)} disabled={answered === 0}>Check</button>
+            <button onClick={() => setChecked(true)} disabled={answered === 0}>{t.check}</button>
           </>
         )}
       </div>

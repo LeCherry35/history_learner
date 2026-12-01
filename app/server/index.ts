@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { indexProgram, parseProgram } from './parseProgram.ts';
 import { applyStatus, normalize } from './rules.ts';
 import { Store } from './store.ts';
-import type { Status } from '../src/types.ts';
+import { contentTranslations, localizeProgram } from './i18n.ts';
+import { LANGS, type Lang, type Status } from '../src/types.ts';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const programDir = path.resolve(appDir, '..', 'programm');
@@ -19,8 +20,9 @@ const PORT = Number(process.env.PORT ?? 3001);
 const app = express();
 app.use(express.json());
 
-app.get('/api/program', (_req, res) => {
-  res.json(parseProgram(programDir));
+app.get('/api/program', (req, res) => {
+  const lang = LANGS.includes(req.query.lang as Lang) ? (req.query.lang as Lang) : 'en';
+  res.json(localizeProgram(parseProgram(programDir), lang));
 });
 
 app.get('/api/progress', (_req, res) => {
@@ -94,7 +96,8 @@ app.get('/api/tests/:id', (req, res) => {
     res.status(404).json({ error: 'no test' });
     return;
   }
-  res.type('json').send(fs.readFileSync(file, 'utf8'));
+  const test = JSON.parse(fs.readFileSync(file, 'utf8'));
+  res.json({ ...test, tr: contentTranslations('tests', req.params.id) });
 });
 
 /** A random fact from `facts/<topicId>.json` files of topics that are in progress. */
@@ -104,11 +107,11 @@ app.get('/api/facts/random', (_req, res) => {
     ? (fs.readdirSync(factsDir, { recursive: true }) as string[])
         .filter((f) => f.endsWith('.json'))
         .flatMap((f) => {
-          const { title, basic = [], advanced = [] } = JSON.parse(fs.readFileSync(path.join(factsDir, f), 'utf8'));
+          const { basic = [], advanced = [] } = JSON.parse(fs.readFileSync(path.join(factsDir, f), 'utf8'));
           const topicId = f.replace(/\\/g, '/').replace(/\.json$/, '');
           return [
-            ...(basic as string[]).map((text) => ({ topicId, title, level: 'basic' as const, text })),
-            ...(advanced as string[]).map((text) => ({ topicId, title, level: 'advanced' as const, text })),
+            ...(basic as string[]).map((text) => ({ topicId, level: 'basic' as const, text })),
+            ...(advanced as string[]).map((text) => ({ topicId, level: 'advanced' as const, text })),
           ];
         })
     : []
@@ -117,7 +120,15 @@ app.get('/api/facts/random', (_req, res) => {
     res.status(404).json({ error: 'no facts for in-progress topics' });
     return;
   }
-  res.json(pool[Math.floor(Math.random() * pool.length)]);
+  const fact = pool[Math.floor(Math.random() * pool.length)];
+  const dicts = contentTranslations('facts', fact.topicId);
+  const program = parseProgram(programDir);
+  const byLang = <T,>(get: (l: Lang) => T) => Object.fromEntries(LANGS.map((l) => [l, get(l)]));
+  res.json({
+    ...fact,
+    tr: byLang((l) => dicts[l]?.[fact.text]),
+    title: byLang((l) => indexProgram(localizeProgram(program, l)).get(fact.topicId)?.node.title),
+  });
 });
 
 // Serve the built client in production (`npm run build && npm start`).

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, DRAG_TYPE } from '../api';
 import { TEST_LEVELS, type MatchRound, type ProgramNode, type ProgressState, type TestLevel, type TopicTest } from '../types';
-import { buildRounds, filterLevels, LEVEL_LABELS, mergeWiki, pickQuestions, roundGroupCount, type MixedQuestion } from '../testMix';
+import { buildRounds, filterLevels, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
+import { useLang } from '../i18n';
 import ExplorerTree from './ExplorerTree';
 import TestPage, { type QuizMode } from './TestPage';
 import MatchTest from './MatchTest';
@@ -61,6 +62,7 @@ const clamp = (n: number, max: number) => Math.max(0, Math.min(Math.floor(n) || 
 type Phase = 'setup' | 'quiz' | 'match';
 
 export default function TestsPage({ program, progress, testIds }: Props) {
+  const { t: msg } = useLang();
   const [setup, setSetup] = useState<Setup>(loadSetup);
   const [tests, setTests] = useState<Record<string, TopicTest>>({});
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
       );
   }, [topics, tests]);
 
-  const chosen = topics.map((t) => tests[t.id]).filter((t): t is TopicTest => !!t);
+  const chosen: LoadedTest[] = topics.filter((t) => tests[t.id]).map((t) => ({ ...tests[t.id], id: t.id }));
   const ready = chosen.length === topics.length && topics.length > 0;
   const leveled = filterLevels(chosen, setup.levels);
   const maxQuestions = leveled.reduce((n, t) => n + t.questions.length, 0);
@@ -133,16 +135,16 @@ export default function TestsPage({ program, progress, testIds }: Props) {
     return (
       <div className="test-page" key={run}>
         <div className="test-head">
-          <button className="ghost" onClick={() => setPhase('setup')}>← Setup</button>
-          <h2>Test: {chosen.length} topic{chosen.length > 1 ? 's' : ''}</h2>
-          <div className="seg" title="When answers are checked">
+          <button className="ghost" onClick={() => setPhase('setup')}>{msg.toSetup}</button>
+          <h2>{msg.testOf(chosen.length)}</h2>
+          <div className="seg" title={msg.modeHint}>
             {(['end', 'instant'] as const).map((m) => (
               <button
                 key={m}
                 className={setup.mode === m ? '' : 'ghost'}
                 onClick={() => setSetup((s) => ({ ...s, mode: m }))}
               >
-                {m === 'end' ? 'Check at end' : 'Instant'}
+                {msg.mode[m]}
               </button>
             ))}
           </div>
@@ -150,6 +152,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
         <TestPage
           questions={questions}
           mode={setup.mode}
+          topicTitle={(q) => findNode(roots, q.topicId)?.title ?? q.topic}
           onRetry={start}
           onNext={rounds.length ? () => setPhase('match') : undefined}
         />
@@ -164,10 +167,10 @@ export default function TestsPage({ program, progress, testIds }: Props) {
         progress={progress}
         selectedId={null}
         onSelect={() => {}}
-        hint="Drag topics, periods or eras to the test"
+        hint={msg.testTreeHint}
       />
       <div className="test-setup">
-        <h2>Test topics</h2>
+        <h2>{msg.testTopics}</h2>
         <div
           className={`test-drop${over ? ' over' : ''}`}
           onDragOver={(e) => {
@@ -190,28 +193,28 @@ export default function TestsPage({ program, progress, testIds }: Props) {
               <div key={t.id} className="test-topic-row">
                 <span>{t.title}</span>
                 <span className="muted">
-                  {tests[t.id] ? `${levelCounts(tests[t.id])} q · ${tests[t.id].match?.rounds.length ?? 0} visual` : '…'}
+                  {tests[t.id] ? msg.testTopicCounts(levelCounts(tests[t.id]), tests[t.id].match?.rounds.length ?? 0) : '…'}
                 </span>
-                <button className="icon-btn" onClick={() => remove(t.id)} title="Remove">✕</button>
+                <button className="icon-btn" onClick={() => remove(t.id)} title={msg.remove}>✕</button>
               </div>
             ))
           ) : (
-            <span className="muted">Drop topics here</span>
+            <span className="muted">{msg.dropTopics}</span>
           )}
         </div>
-        {error && <p className="error" onClick={() => setError(null)}>{error}</p>}
-        <div className="test-levels" title="Question difficulty (easy/medium/hard counts are shown per topic)">
-          Levels
+        {error && <p className="error" onClick={() => setError(null)}>{msg.requestFailed(error)}</p>}
+        <div className="test-levels" title={msg.levelsHint}>
+          {msg.levels}
           {TEST_LEVELS.map((l) => (
             <label key={l}>
               <input type="checkbox" checked={setup.levels.includes(l)} onChange={() => toggleLevel(l)} />
-              <span className={`badge level-${l}`}>{LEVEL_LABELS[l]}</span>
+              <span className={`badge level-${l}`}>{msg.level[l]}</span>
             </label>
           ))}
         </div>
         <div className="test-counts">
           <label>
-            Questions
+            {msg.questions}
             <input
               type="number"
               min={0}
@@ -219,10 +222,10 @@ export default function TestsPage({ program, progress, testIds }: Props) {
               value={setup.questions}
               onChange={(e) => setSetup((s) => ({ ...s, questions: Number(e.target.value) }))}
             />
-            <span className="muted">max {maxQuestions}</span>
+            <span className="muted">{msg.max(maxQuestions)}</span>
           </label>
           <label>
-            Visual rounds
+            {msg.visualRounds}
             <input
               type="number"
               min={0}
@@ -230,12 +233,12 @@ export default function TestsPage({ program, progress, testIds }: Props) {
               value={setup.rounds}
               onChange={(e) => setSetup((s) => ({ ...s, rounds: Number(e.target.value) }))}
             />
-            <span className="muted">max {maxRounds}</span>
+            <span className="muted">{msg.max(maxRounds)}</span>
           </label>
         </div>
         <div className="test-foot">
-          <span className="muted">{qCount} questions · {rCount} visual rounds</span>
-          <button onClick={start} disabled={!ready || qCount + rCount === 0}>Start</button>
+          <span className="muted">{msg.startSummary(qCount, rCount)}</span>
+          <button onClick={start} disabled={!ready || qCount + rCount === 0}>{msg.start}</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
 import type { MatchRound } from '../types';
-import { shuffle } from '../testMix';
+import { trText, useLang } from '../i18n';
+import { isKind, shuffle } from '../testMix';
 import { useWikiThumbs } from '../wikiThumbs';
 
 interface Props {
@@ -63,6 +64,7 @@ function Confetti() {
 }
 
 export default function MatchTest({ rounds, wiki, onBack }: Props) {
+  const { lang, t } = useLang();
   const [states, setStates] = useState<RoundState[]>(() => rounds.map(newRound));
   const [idx, setIdx] = useState(0);
   const [over, setOver] = useState<number | null>(null);
@@ -71,12 +73,14 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const [party, setParty] = useState(0);
 
   const thumbs = useWikiThumbs(Object.values(wiki));
+  const titleOf = (r: MatchRound) => (isKind(r.kind) ? t.kinds[r.kind].title : trText(r.tr, lang, r.title));
+  const hintOf = (r: MatchRound) => (isKind(r.kind) ? t.kinds[r.kind].hint : r.hint && trText(r.tr, lang, r.hint));
   const pic = (text: string) => (wiki[text] ? thumbs[wiki[text]] : null);
 
   useEffect(() => {
     if (!party) return;
-    const t = setTimeout(() => setParty(0), 3000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setParty(0), 3000);
+    return () => clearTimeout(timer);
   }, [party]);
 
   if (rounds.length === 0) return null;
@@ -84,6 +88,7 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const finished = idx >= rounds.length;
   const round = rounds[Math.min(idx, rounds.length - 1)];
   const st = states[Math.min(idx, rounds.length - 1)];
+  const tr = (text: string) => trText(round.tr, lang, text);
   const total = totalOf(round);
   const placedCount = st.cards.filter((c) => st.place[c] !== POOL).length;
 
@@ -142,10 +147,10 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         onDragEnd={() => setDragging(null)}
         onAnimationEnd={() => setPopped((p) => (p === card ? null : p))}
         onClick={() => slot !== POOL && moveCard(card, POOL)}
-        title={slot !== POOL && !st.checked ? 'Click to return' : undefined}
+        title={slot !== POOL && !st.checked ? t.clickToReturn : undefined}
       >
-        <Avatar text={card} src={pic(card)} size={44} />
-        <span>{card}</span>
+        <Avatar text={tr(card)} src={pic(card)} size={44} />
+        <span>{tr(card)}</span>
         {state === 'right' && <span className="mark">✓</span>}
         {state === 'wrong' && <span className="mark">✗</span>}
       </div>
@@ -154,8 +159,8 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
 
   const head = (
     <div className="test-head">
-      <button className="ghost" onClick={onBack}>← Back</button>
-      <h2>Connections</h2>
+      <button className="ghost" onClick={onBack}>{t.back}</button>
+      <h2>{t.connections}</h2>
       <div className="match-steps">
         {rounds.map((r, i) => {
           const s = states[i];
@@ -164,13 +169,13 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
               key={i}
               className={`match-step ${i === idx ? 'active' : ''} ${s.checked ? 'done' : ''}`}
               onClick={() => setIdx(i)}
-              title={r.title}
+              title={titleOf(r)}
             >
               {s.checked ? '★'.repeat(starsFor(correctCount(r, s), totalOf(r))) : i + 1}
             </button>
           );
         })}
-        <button className={`match-step ${finished ? 'active' : ''}`} onClick={() => setIdx(rounds.length)} title="Results">🏁</button>
+        <button className={`match-step ${finished ? 'active' : ''}`} onClick={() => setIdx(rounds.length)} title={t.results}>🏁</button>
       </div>
     </div>
   );
@@ -187,12 +192,12 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
           <ul>
             {rounds.map((r, i) => (
               <li key={i}>
-                <span>{r.title}</span>
-                <span>{states[i].checked ? `${correctCount(r, states[i])} / ${totalOf(r)}` : 'not checked'}</span>
+                <span>{titleOf(r)}</span>
+                <span>{states[i].checked ? `${correctCount(r, states[i])} / ${totalOf(r)}` : t.notChecked}</span>
               </li>
             ))}
           </ul>
-          <button onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>Play again</button>
+          <button onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>{t.playAgain}</button>
         </div>
       </div>
     );
@@ -214,11 +219,11 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         {inSlot.map((c) => renderCard(c, i))}
         {missing.map((a) => (
           <div key={a} className="match-card ghost-card">
-            <Avatar text={a} src={pic(a)} size={44} />
-            <span>{a}</span>
+            <Avatar text={tr(a)} src={pic(a)} size={44} />
+            <span>{tr(a)}</span>
           </div>
         ))}
-        {inSlot.length === 0 && missing.length === 0 && <span className="match-drop-hint">drop here</span>}
+        {inSlot.length === 0 && missing.length === 0 && <span className="match-drop-hint">{t.dropHere}</span>}
       </>
     );
   };
@@ -228,13 +233,13 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
       {party > 0 && <Confetti key={party} />}
       {head}
       <div className="match-title">
-        <h3>{round.title}</h3>
-        {round.hint && <span className="muted">{round.hint}</span>}
+        <h3>{titleOf(round)}</h3>
+        {hintOf(round) && <span className="muted">{hintOf(round)}</span>}
       </div>
       <div className="match-progress"><div style={{ width: `${(placedCount / total) * 100}%` }} /></div>
 
       <div className={`match-pool ${over === POOL ? 'over' : ''}`} {...dropProps(POOL)}>
-        {pool.length ? pool.map((c) => renderCard(c, POOL)) : <span className="muted">All cards placed 🎉</span>}
+        {pool.length ? pool.map((c) => renderCard(c, POOL)) : <span className="muted">{t.allPlaced}</span>}
       </div>
 
       {timeline ? (
@@ -254,7 +259,7 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
                   '--mark-col': `${pos * 2 + 1} / span 2`,
                 } as CSSProperties}
               >
-                <div className="tl-mark"><span className="tl-year">{round.slots[i].label}</span></div>
+                <div className="tl-mark"><span className="tl-year">{tr(round.slots[i].label)}</span></div>
                 <div className={`tl-box ${over === i ? 'over' : ''}`} {...dropProps(i)}>{slotBody(i)}</div>
               </div>
             );
@@ -267,8 +272,8 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
             return (
               <div key={i} className={`match-slot ${over === i ? 'over' : ''}`} {...dropProps(i)}>
                 <div className="match-slot-head">
-                  {bg ? <img src={bg} alt="" draggable={false} /> : <Avatar text={slot.label} size={36} />}
-                  <span>{slot.label}</span>
+                  {bg ? <img src={bg} alt="" draggable={false} /> : <Avatar text={tr(slot.label)} size={36} />}
+                  <span>{tr(slot.label)}</span>
                   <span className="match-cap">
                     {st.cards.filter((c) => st.place[c] === i).length}/{slot.answers.length}
                   </span>
@@ -286,13 +291,13 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
             <span className="test-score">
               {score} / {total} {'★'.repeat(starsFor(score, total))}
             </span>
-            <button className="ghost" onClick={() => update(() => newRound(round))}>Retry round</button>
-            <button onClick={() => setIdx(idx + 1)}>{idx + 1 < rounds.length ? 'Next round →' : 'Results 🏁'}</button>
+            <button className="ghost" onClick={() => update(() => newRound(round))}>{t.retryRound}</button>
+            <button onClick={() => setIdx(idx + 1)}>{idx + 1 < rounds.length ? t.nextRound : t.toResults}</button>
           </>
         ) : (
           <>
-            <span className="muted">Placed {placedCount} / {total}</span>
-            <button onClick={check} disabled={placedCount === 0}>Check</button>
+            <span className="muted">{t.placed(placedCount, total)}</span>
+            <button onClick={check} disabled={placedCount === 0}>{t.check}</button>
           </>
         )}
       </div>

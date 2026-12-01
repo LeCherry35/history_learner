@@ -157,6 +157,9 @@ textarea {
 .entry-list li { margin: 1px 0; }
 .entry-count { font-size: 11px; color: var(--muted); margin-left: 6px; }
 .entry-author { font-style: italic; }
+.entry-list a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.entry-list a:hover { color: var(--accent); }
+.wiki-lang { font-size: 10px; color: var(--muted); margin-left: 2px; }
 
 /* Test page */
 .test-page { flex: 1; overflow: auto; padding: 16px max(16px, calc((100% - 760px) / 2)); }

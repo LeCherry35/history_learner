@@ -3,6 +3,7 @@ import { DRAG_TYPE } from '../api';
 import { topicIdOf, type Index } from '../App';
 import type { ProgressState, Status } from '../types';
 import type { Group } from './Board';
+import { useLang } from '../i18n';
 import TopicGroup from './TopicGroup';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function Column({ status, title, groups, index, progress, selectedId, onSelect, onDrop }: Props) {
+  const { t } = useLang();
   const listRef = useRef<HTMLDivElement>(null);
   /** Group index before which the dragged item would be inserted; null when not dragging over. */
   const [insertAt, setInsertAt] = useState<number | null>(null);
@@ -84,7 +86,7 @@ export default function Column({ status, title, groups, index, progress, selecte
           </div>
         ))}
         {insertAt === groups.length && <div className="insert-marker" />}
-        {groups.length === 0 && insertAt === null && <div className="empty">Drop topics or points here</div>}
+        {groups.length === 0 && insertAt === null && <div className="empty">{t.dropOnBoard}</div>}
       </div>
     </div>
   );

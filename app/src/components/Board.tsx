@@ -1,5 +1,6 @@
 import type { Index } from '../App';
 import type { ProgramNode, ProgressState, Status } from '../types';
+import { useLang } from '../i18n';
 import Column from './Column';
 
 interface Props {
@@ -10,10 +11,7 @@ interface Props {
   onMove: (id: string, status: Status, order: number) => void;
 }
 
-const COLUMNS: { status: Status; title: string }[] = [
-  { status: 'in_progress', title: 'In Progress' },
-  { status: 'complete', title: 'Complete' },
-];
+const COLUMNS: Status[] = ['in_progress', 'complete'];
 
 export interface Group {
   topic: ProgramNode;
@@ -38,13 +36,14 @@ function groupsFor(status: Status, index: Index, progress: ProgressState): Group
 }
 
 export default function Board({ index, progress, selectedId, onSelect, onMove }: Props) {
+  const { t } = useLang();
   return (
     <section className="board">
-      {COLUMNS.map(({ status, title }) => (
+      {COLUMNS.map((status) => (
         <Column
           key={status}
           status={status}
-          title={title}
+          title={t.column[status]}
           groups={groupsFor(status, index, progress)}
           index={index}
           progress={progress}

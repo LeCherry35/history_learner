@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import type { ProgramNode, ProgressState, Status } from './types';
+import { useLang } from './i18n';
+import { LANGS, type ProgramNode, type ProgressState, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
@@ -39,6 +40,7 @@ const TESTS_HASH = '#/tests';
 const onTestsPage = () => location.hash === TESTS_HASH;
 
 export default function App() {
+  const { lang, t, setLang } = useLang();
   const [program, setProgram] = useState<ProgramNode[]>([]);
   const [progress, setProgress] = useState<ProgressState>({ items: {} });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -58,10 +60,9 @@ export default function App() {
 
   const reload = useCallback(async () => {
     try {
-      const [p, s, t] = await Promise.all([api.program(), api.progress(), api.tests()]);
-      setProgram(p);
+      const [s, ids] = await Promise.all([api.progress(), api.tests()]);
       setProgress(s);
-      setTestIds(new Set(t));
+      setTestIds(new Set(ids));
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -71,6 +72,18 @@ export default function App() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // On a language change the old tree stays until the new one arrives, so nothing unmounts.
+  useEffect(() => {
+    let alive = true;
+    api.program(lang).then(
+      (p) => alive && setProgram(p),
+      (e) => alive && setError(String(e)),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
   const index = useMemo(() => buildIndex(program), [program]);
 
@@ -97,15 +110,22 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <span className="logo">Learner</span>
-        <span className="muted">World History Program</span>
+        <span className="muted">{t.subtitle}</span>
         {error && (
-          <span className="error" onClick={() => setError(null)} title="Dismiss">
-            {error}
+          <span className="error" onClick={() => setError(null)} title={t.dismiss}>
+            {t.requestFailed(error)}
           </span>
         )}
         <button className={`tests-btn${testsOpen ? ' active' : ''}`} onClick={() => openTests(!testsOpen)}>
-          📝 Tests
+          📝 {t.tests}
         </button>
+        <div className="seg lang-switch" role="group" aria-label={t.language} title={t.language}>
+          {LANGS.map((l) => (
+            <button key={l} className={l === lang ? '' : 'ghost'} aria-pressed={l === lang} onClick={() => setLang(l)}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
       </header>
       <FactPopup />
       {testsOpen ? (

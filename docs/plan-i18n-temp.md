@@ -1,0 +1,24 @@
+# Plan: internationalization (RU/EN) on SQLite
+
+## Decisions
+- SQLite (`node:sqlite`, no dependency) is the source of content; git holds a JSON export, one file per table, from which the DB is rebuilt.
+- Translations belong to entities (`<entity>_text`: entity, language, status draft/checked, `rev`, `src_rev`). An outdated or missing translation → the source text is shown.
+- Ids are permanent. Nodes keep their current slugs, so progress and localStorage keep working.
+- Language-independent link = Wikidata QID. No article in the UI language → the other language with a label. Links only in the program side panel.
+- Switching the language must not reset anything.
+- Markdown and JSON sources stay until the import is reconciled and seen in a browser; their removal needs the user's confirmation.
+- Content is checked and translated one topic per subagent, up to 3 in parallel. Only the main agent exports and commits.
+- Facts for 3.9–4.23 are out of scope (`plan-middle-ages-facts-temp.md`).
+
+## Done before SQLite
+- UI dictionaries, RU | EN button, components (not seen in a browser yet), API localization, `ruDate`, parser fix (ids unchanged).
+- Automatic Wikidata pass over all eras: 5883 of 6765 people, 3068 of 5720 works, all unchecked. Rejected matches need review.
+- Russian titles of 03 (359 nodes).
+
+## Steps
+- [x] 1. Commit the current state
+- [ ] 2. Schema (`app/server/schema.sql`), shown to the user before step 3
+- [ ] 3. Import and reconciliation: 1629 nodes, 30 tests, 36 facts files, statuses and notes; recompute Russian names (first 03 pass lost «Генрих IV»)
+- [ ] 4. Server on the DB, `db:export`, `db:import`, `db:check`; browser check
+- [ ] 5. `topic.ts` on the DB; one trial topic shown to the user, then subagents: 03, 04, 02, 05, 06, 01
+- [ ] 6. Docs: new `i18n.md`, `database.md`; `index.md`, `app.md`, `facts.md`, `tests.md`, `conventions.md`, `notes.md`, `limitations.md`, `changelog.md`; remove this plan before merging

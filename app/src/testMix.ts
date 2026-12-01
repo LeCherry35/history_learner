@@ -1,21 +1,21 @@
-import type { MatchRound, TestLevel, TestQuestion, TopicTest } from './types';
+import { LANGS, type MatchRound, type TestLevel, type TestQuestion, type TopicTest } from './types';
 
 export interface MixedQuestion extends TestQuestion {
+  topicId: string;
+  /** Title from the test file, in case the topic is gone from the program. */
   topic: string;
+  tr: TopicTest['tr'];
 }
+
+export type LoadedTest = TopicTest & { id: string };
 
 export const MAX_SLOTS = 8;
 export const MAX_CARDS = 16;
 
 /** Round kinds that can be mixed across topics; each has one fixed meaning of slot → card. */
-export const KINDS: Record<string, { title: string; hint: string }> = {
-  dates: { title: 'Даты и события', hint: 'Соедините год и событие' },
-  kinship: { title: 'Кто кому кем приходится', hint: 'Найдите, о ком идёт речь' },
-  creators: { title: 'Кто что создал', hint: 'Соедините автора и его творение' },
-  deeds: { title: 'Кто чем известен', hint: 'Соедините человека и то, чем он известен' },
-  dynasty: { title: 'Кто из какой династии', hint: 'Перетащите правителей к их династии' },
-  capitals: { title: 'Столицы', hint: 'Соедините государство и его столицу' },
-};
+export const KINDS = ['dates', 'kinship', 'creators', 'deeds', 'dynasty', 'capitals'] as const;
+export type Kind = (typeof KINDS)[number];
+export const isKind = (k?: string): k is Kind => KINDS.includes(k as Kind);
 
 export const shuffle = <T,>(xs: T[]) =>
   xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
@@ -46,17 +46,15 @@ function shuffleOptions(q: TestQuestion): TestQuestion {
   return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
 }
 
-export const LEVEL_LABELS: Record<TestLevel, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-
 /** Keeps only questions of the given levels; visual rounds are not levelled. */
-export const filterLevels = (tests: TopicTest[], levels: TestLevel[]): TopicTest[] =>
+export const filterLevels = <T extends TopicTest>(tests: T[], levels: TestLevel[]): T[] =>
   tests.map((t) => ({ ...t, questions: t.questions.filter((q) => levels.includes(q.level)) }));
 
-export function pickQuestions(tests: TopicTest[], total: number): MixedQuestion[] {
+export function pickQuestions(tests: LoadedTest[], total: number): MixedQuestion[] {
   const take = split(tests.map((t) => t.questions.length), total);
   return shuffle(
     tests.flatMap((t, i) =>
-      shuffle(t.questions).slice(0, take[i]).map((q) => ({ ...shuffleOptions(q), topic: t.title })),
+      shuffle(t.questions).slice(0, take[i]).map((q) => ({ ...shuffleOptions(q), topicId: t.id, topic: t.title, tr: t.tr })),
     ),
   );
 }
@@ -66,8 +64,8 @@ function roundGroups(tests: TopicTest[]): MatchRound[][] {
   const groups = new Map<string, MatchRound[]>();
   tests.forEach((t, ti) =>
     (t.match?.rounds ?? []).forEach((r, ri) => {
-      const key = r.kind && KINDS[r.kind] ? r.kind : `#${ti}/${ri}`;
-      groups.set(key, [...(groups.get(key) ?? []), r]);
+      const key = isKind(r.kind) ? r.kind : `#${ti}/${ri}`;
+      groups.set(key, [...(groups.get(key) ?? []), { ...r, tr: t.tr }]);
     }),
   );
   return [...groups.values()];
@@ -77,22 +75,26 @@ export const roundGroupCount = (tests: TopicTest[]) => roundGroups(tests).length
 
 function mergeGroup(group: MatchRound[]): MatchRound {
   const take = split(group.map((r) => r.slots.length), MAX_SLOTS);
-  const used = new Set<string>();
+  const tr: NonNullable<TopicTest['tr']> = Object.fromEntries(
+    LANGS.map((l) => [l, Object.assign({}, ...[...group].reverse().map((r) => r.tr?.[l]))]),
+  );
+  // Cards must be unique in every language, hence one set per language plus the source.
+  const used = [undefined, ...LANGS].map((l) => ({ show: (x: string) => (l && tr[l]?.[x]) ?? x, seen: new Set<string>() }));
   let cards = 0;
   const slots = group.flatMap((r, i) => {
     const picked: MatchRound['slots'] = [];
     for (const slot of shuffle(r.slots)) {
       if (picked.length >= take[i]) break;
       const texts = [slot.label, ...slot.answers];
-      if (texts.some((x) => used.has(x)) || (cards > 0 && cards + slot.answers.length > MAX_CARDS)) continue;
-      texts.forEach((x) => used.add(x));
+      if (used.some((u) => texts.some((x) => u.seen.has(u.show(x)))) || (cards > 0 && cards + slot.answers.length > MAX_CARDS)) continue;
+      used.forEach((u) => texts.forEach((x) => u.seen.add(u.show(x))));
       cards += slot.answers.length;
       picked.push(slot);
     }
     return picked;
   });
-  const meta = (group[0].kind && KINDS[group[0].kind]) || group[0];
-  return { kind: group[0].kind, title: meta.title, hint: meta.hint, slots: shuffle(slots) };
+  const { kind, title, hint } = group[0];
+  return { kind, title, hint, tr, slots: shuffle(slots) };
 }
 
 /** Picks `count` round groups, preferring those that span more topics, and merges each into one round. */

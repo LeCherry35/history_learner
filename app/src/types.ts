@@ -1,5 +1,15 @@
 // Shared between client and server.
 
+export type Lang = 'en' | 'ru';
+
+export const LANGS: Lang[] = ['en', 'ru'];
+
+/** A Wikipedia article; `lang` differs from the UI language when there is no article in it. */
+export interface WikiLink {
+  lang: Lang;
+  url: string;
+}
+
 /** era (#) → period (##) → topic (###) → point (bullet under a topic). */
 export type Level = 'era' | 'period' | 'topic' | 'point';
 
@@ -16,16 +26,25 @@ export interface ProgramNode {
   works?: Work[];
 }
 
-export interface Person {
+export interface Author {
+  /** Source name: the registry key, the same in every language. */
+  key: string;
   name: string;
+  link?: WikiLink;
+}
+
+export interface Person extends Author {
   type: string;
 }
 
 export interface Work {
+  /** Source `title|author`, or `title`: the registry key, the same in every language. */
+  key: string;
   title: string;
   type: string;
   date?: string;
-  author?: string;
+  authors?: Author[];
+  link?: WikiLink;
 }
 
 /** A topic's self-check test, from `tests/<topicId>.json`. */
@@ -34,6 +53,8 @@ export interface TopicTest {
   questions: TestQuestion[];
   /** Optional drag-and-drop "connections" test. */
   match?: MatchSet;
+  /** Translations of the file's strings: language → source string → translation. */
+  tr?: Partial<Record<Lang, Record<string, string>>>;
 }
 
 export interface MatchSet {
@@ -49,6 +70,7 @@ export interface MatchRound {
   hint?: string;
   /** A box; its capacity is the number of answers. Cards are all answers of the round. */
   slots: { label: string; answers: string[] }[];
+  tr?: TopicTest['tr'];
 }
 
 export type TestLevel = 'easy' | 'medium' | 'hard';
@@ -88,7 +110,8 @@ export interface ProgressState {
 
 export interface RandomFact {
   topicId: string;
-  title: string;
   level: 'basic' | 'advanced';
   text: string;
+  tr: Partial<Record<Lang, string>>;
+  title: Partial<Record<Lang, string>>;
 }

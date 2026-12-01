@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { useLang } from '../i18n';
 import type { RandomFact } from '../types';
 
 /** Random fact shown once on every app load; failures just mean no popup. */
 export default function FactPopup() {
+  const { lang, t } = useLang();
   const [fact, setFact] = useState<RandomFact | null>(null);
   const [open, setOpen] = useState(true);
 
@@ -24,16 +26,16 @@ export default function FactPopup() {
   return (
     <div className="fact-backdrop" onClick={() => setOpen(false)}>
       <div className="fact-popup" onClick={(e) => e.stopPropagation()}>
-        <h3>Случайный факт</h3>
+        <h3>{t.randomFact}</h3>
         <div className="fact-topic muted">
-          <span className={`badge ${fact.level}`}>{fact.level === 'basic' ? 'Основы' : 'Глубже'}</span> {fact.title}
+          <span className={`badge ${fact.level}`}>{t.factLevel[fact.level]}</span> {fact.title[lang]}
         </div>
-        <p>{fact.text}</p>
+        <p>{fact.tr[lang] ?? fact.text}</p>
         <div className="fact-actions">
           <button className="ghost" onClick={next}>
-            Ещё факт
+            {t.anotherFact}
           </button>
-          <button onClick={() => setOpen(false)}>Закрыть</button>
+          <button onClick={() => setOpen(false)}>{t.close}</button>
         </div>
       </div>
     </div>

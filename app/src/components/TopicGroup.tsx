@@ -2,6 +2,7 @@ import type { DragEvent } from 'react';
 import { DRAG_TYPE } from '../api';
 import type { IndexEntry } from '../App';
 import type { ProgressState, Status } from '../types';
+import { useLang } from '../i18n';
 import type { Group } from './Board';
 
 interface Props {
@@ -20,7 +21,8 @@ const dragStart = (id: string) => (e: DragEvent) => {
 };
 
 function NoteCount({ n }: { n: number }) {
-  return n > 0 ? <span className="note-count" title={`${n} note(s)`}>📝 {n}</span> : null;
+  const { t } = useLang();
+  return n > 0 ? <span className="note-count" title={t.noteCount(n)}>📝 {n}</span> : null;
 }
 
 /** A topic header with the topic's points that belong to this column. */

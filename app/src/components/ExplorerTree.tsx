@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DRAG_TYPE } from '../api';
+import { useLang } from '../i18n';
 import type { ProgramNode, ProgressState } from '../types';
 
 const EXPANDED_KEY = 'learner.expanded';
@@ -50,6 +51,7 @@ function filterIds(roots: ProgramNode[], query: string): Set<string> | null {
 }
 
 export default function ExplorerTree({ roots, progress, selectedId, onSelect, onDropBack, hint }: Props) {
+  const { t } = useLang();
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
   const [query, setQuery] = useState('');
   const [dropActive, setDropActive] = useState(false);
@@ -113,7 +115,7 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
           <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
           <span className="label">{node.title}</span>
           {counter && <span className="counter">{counter}</span>}
-          {status && <span className={`dot ${status}`} title={status.replace('_', ' ')} />}
+          {status && <span className={`dot ${status}`} title={t.status[status]} />}
         </div>
         {isFolder && open && node.children.map((c) => renderNode(c, depth + 1))}
       </div>
@@ -141,11 +143,11 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
       <div className="explorer-head">
         <input
           className="search"
-          placeholder="Filter…"
+          placeholder={t.filter}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="icon-btn" title="Collapse all" onClick={() => setExpanded(new Set())}>
+        <button className="icon-btn" title={t.collapseAll} onClick={() => setExpanded(new Set())}>
           ⊟
         </button>
       </div>
