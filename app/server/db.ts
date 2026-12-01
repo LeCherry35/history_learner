@@ -65,6 +65,14 @@ export const TEXT_COLUMNS: Record<string, string[]> = {
 };
 const columnsOf = (table: string) => TEXT_COLUMNS[table];
 
+/** Ids and levels only: all the status rules need. */
+export function loadStructure(db: DatabaseSync): ProgramNode[] {
+  const rows = all(db, 'SELECT * FROM node ORDER BY pos');
+  const nodes = new Map<string, ProgramNode>(rows.map((r) => [r.id, { id: r.id, title: '', level: r.level, children: [], bullets: [] }]));
+  for (const r of rows) if (r.parent_id) nodes.get(r.parent_id)!.children.push(nodes.get(r.id)!);
+  return rows.filter((r) => !r.parent_id).map((r) => nodes.get(r.id)!);
+}
+
 /** The whole program in a language; ids and keys are the same in every language. */
 export function loadProgram(db: DatabaseSync, lang: Lang): ProgramNode[] {
   const nodeText = texts(db, 'node_text', lang, SOURCE.program);

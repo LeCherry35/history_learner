@@ -7,9 +7,9 @@
     "dev": "concurrently -k -n server,client -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts",
-    "i18n:check": "tsx scripts/check-i18n.ts",
-    "entities": "tsx scripts/entities.ts",
-    "topic": "tsx scripts/topic.ts"
+    "db:export": "tsx scripts/db.ts export",
+    "db:import": "tsx scripts/db.ts import",
+    "db:check": "tsx scripts/db.ts check"
   },
   "dependencies": {
     "express": "^5.3.0",

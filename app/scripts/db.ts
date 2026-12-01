@@ -1,0 +1,86 @@
+/**
+ *   db.ts export              database → data/*.json
+ *   db.ts import [--progress] data/*.json → database; progress only when asked. Stop the server first.
+ *   db.ts check [text]        missing and outdated translations, conflicts; lists problems containing the text
+ * DB_FILE and EXPORT_DIR replace the default paths.
+ */
+import fs from 'node:fs';
+import { defaultDbFile, openDb, SOURCE, TEXT_COLUMNS } from '../server/db.ts';
+import { exportAll, exportDir, hasUnexported, importAll, restoreDb } from '../server/dump.ts';
+import { ruDate } from '../server/i18n.ts';
+import { LANGS } from '../src/types.ts';
+
+const [cmd, ...args] = process.argv.slice(2);
+const file = process.env.DB_FILE ?? defaultDbFile;
+const dir = process.env.EXPORT_DIR ?? exportDir;
+const need = () => {
+  if (!fs.existsSync(file)) throw new Error(`no database at ${file}`);
+  return openDb(file);
+};
+
+if (cmd === 'export') {
+  exportAll(need(), dir);
+  console.log(`exported to ${dir}`);
+} else if (cmd === 'import') {
+  if (!fs.existsSync(file)) {
+    restoreDb(file, dir);
+  } else {
+    const db = need();
+    if (hasUnexported(db)) throw new Error('the database has changes that are not exported; run the export (and commit or discard it) first');
+    importAll(db, dir, args.includes('--progress'));
+  }
+  console.log(`imported from ${dir}`);
+} else if (cmd === 'check') {
+  const db = need();
+  const all = (sql: string, ...a: string[]) => db.prepare(sql).all(...a) as Record<string, any>[];
+  const errors: string[] = [];
+  const missing: string[] = [];
+  const programTables = ['node_text', 'person_text', 'work_text'];
+  for (const table of Object.keys(TEXT_COLUMNS)) {
+    const src = programTables.includes(table) ? SOURCE.program : SOURCE.content;
+    const [{ n }] = all(`SELECT count(*) n FROM ${table} WHERE lang = ?`, src);
+    const entity = table.replace(/_text$/, '');
+    for (const r of all(`SELECT id FROM ${entity} WHERE id NOT IN (SELECT id FROM ${table} WHERE lang = ?)`, src)) errors.push(`${entity} ${r.id}: no source text`);
+    for (const lang of LANGS.filter((l) => l !== src)) {
+      const rows = all(
+        `SELECT s.*, t.id IS NOT NULL AS has, t.src_rev AS made_from, t.status AS tr_status FROM ${table} s LEFT JOIN ${table} t ON t.id = s.id AND t.lang = ? WHERE s.lang = ?`,
+        lang,
+        src,
+      );
+      const ok = rows.filter((r) => r.has && r.made_from === r.rev);
+      console.log(`${entity} ${lang}: ${ok.length} / ${n}, checked ${ok.filter((r) => r.tr_status === 'checked').length}`);
+      for (const r of rows) {
+        const label = r[TEXT_COLUMNS[table][0]];
+        if (!r.has) missing.push(`${entity} ${r.id}: ${label}`);
+        else if (r.made_from !== r.rev) errors.push(`${entity} ${r.id}: outdated ${lang} (${label})`);
+      }
+    }
+  }
+  for (const kind of ['person', 'work']) {
+    const [{ n, done }] = all(`SELECT count(*) n, sum(qid_checked) done FROM ${kind}`);
+    console.log(`${kind} QID checked: ${done} / ${n}`);
+  }
+  for (const r of all('SELECT DISTINCT date FROM node_work WHERE date IS NOT NULL')) if (ruDate(r.date) === null) errors.push(`date "${r.date}"`);
+  for (const r of all('SELECT t.*, q.answer FROM question_text t JOIN question q USING (id)')) {
+    const options = JSON.parse(r.options);
+    if (new Set(options).size !== options.length) errors.push(`question ${r.id} ${r.lang}: same options`);
+    if (!options[r.answer]) errors.push(`question ${r.id} ${r.lang}: no option ${r.answer}`);
+  }
+  for (const r of all(`SELECT s.id, t.lang FROM question_text s JOIN question_text t ON t.id = s.id AND t.lang <> s.lang
+    WHERE s.lang = '${SOURCE.content}' AND json_array_length(s.options) <> json_array_length(t.options)`)) errors.push(`question ${r.id} ${r.lang}: option count`);
+  for (const r of all(`SELECT s.id, t.lang FROM node_text s JOIN node_text t ON t.id = s.id AND t.lang <> s.lang
+    WHERE s.lang = '${SOURCE.program}' AND json_array_length(s.bullets) <> json_array_length(t.bullets)`)) errors.push(`node ${r.id} ${r.lang}: bullet count`);
+  for (const r of all(`SELECT i.round_id, t.lang, t.text FROM match_item i JOIN match_item_text t USING (id)
+    GROUP BY i.round_id, t.lang, i.slot_id IS NULL, t.text HAVING count(*) > 1`)) errors.push(`round ${r.round_id} ${r.lang}: "${r.text}" twice`);
+  // The API sends a test's translations as source string → translation, so one string has one translation per test.
+  for (const r of all(`SELECT r.topic_id, t.lang, s.text FROM match_item i JOIN match_round r ON r.id = i.round_id
+    JOIN match_item_text s ON s.id = i.id AND s.lang = '${SOURCE.content}' JOIN match_item_text t ON t.id = i.id AND t.lang <> s.lang
+    GROUP BY r.topic_id, t.lang, s.text HAVING count(DISTINCT t.text) > 1`)) errors.push(`test ${r.topic_id} ${r.lang}: "${r.text}" is translated differently`);
+  const only = args[0];
+  if (only) missing.filter((m) => m.includes(only)).forEach((m) => console.log(`  missing ${m}`));
+  errors.filter((e) => !only || e.includes(only)).forEach((e) => console.log(`ERROR ${e}`));
+  console.log(`${errors.length} errors, ${missing.length} missing`);
+  process.exitCode = errors.length ? 1 : 0;
+} else {
+  throw new Error('usage: db.ts export | import [--progress] | check [text]');
+}

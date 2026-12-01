@@ -9,12 +9,13 @@ A local web app for working through the study program. It has three parts:
 - Dev: `cd app && npm install && npm run dev`, then open http://localhost:5173.
   - The API runs on :3001; Vite proxies `/api` to it.
 - Production-style: `npm run build && npm start`, then open http://localhost:3001.
-- The `DATA_FILE` env var overrides the data file path, e.g. for tests.
+- The `DB_FILE` env var overrides the database path, e.g. for tests.
 
 ## Architecture
 - **Client:** React + TypeScript (Vite), in `app/src`.
 - **Server:** Express, run with tsx, in `app/server`.
-- **Program loading:** the server re-parses `programm/*/program.md` on every request. Edits to the program show up after a page reload.
+- **Storage:** SQLite, see `database.md`. The file paths and shapes below describe the former files; the API shapes are unchanged.
+- **Program loading:** read from the database on every request. Edits show up after a page reload.
 - **Mutations:** every mutation returns the full progress state, and the client replaces its state with it.
 
 ## API (`app/server/index.ts`)
@@ -37,8 +38,8 @@ A local web app for working through the study program. It has three parts:
   - point: `<topicId>/<slug of the bullet text, first 60 chars>`;
   - duplicates get a `-2`, `-3` suffix.
 
-## Data (`app/data/progress.json`)
-- Shape: `{ items: { [topicOrPointId]: { status?, order, startedAt?, completedAt?, notes[] } } }`.
+## Data (tables `progress` and `note`)
+- API shape: `{ items: { [topicOrPointId]: { status?, order, startedAt?, completedAt?, notes[] } } }`.
 - `status` is `in_progress` or `complete`. A missing status means not started.
 - Entries that have neither a status nor notes are pruned.
 - `order` is used for topics only: it is the position of the topic group on the board, a float placed at the midpoint between neighbours.

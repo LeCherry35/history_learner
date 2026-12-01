@@ -17,8 +17,10 @@
 
 ## Steps
 - [x] 1. Commit the current state
-- [ ] 2. Schema (`app/server/schema.sql`), shown to the user before step 3
-- [ ] 3. Import and reconciliation: 1629 nodes, 30 tests, 36 facts files, statuses and notes; recompute Russian names (first 03 pass lost «Генрих IV»)
-- [ ] 4. Server on the DB, `db:export`, `db:import`, `db:check`; browser check
+- [x] 2. Schema (`app/server/schema.sql`), approved by the user
+- [x] 3. Import and reconciliation: 0 differences; Markdown rebuilt from the DB equals the sources (4135 lines); Russian names recomputed
+- [x] 4. Server on the DB, `db:export`, `db:import`, `db:check`
+  - [ ] browser check
+  - [ ] remove old sources and scripts (`programm/`, `tests/`, `facts/`, `entities/`, `i18n/`, `progress.json`, `entities.ts`, `check-i18n.ts`, `db-import-legacy.ts`, file part of `server/i18n.ts`): only with the user's confirmation
 - [ ] 5. `topic.ts` on the DB; one trial topic shown to the user, then subagents: 03, 04, 02, 05, 06, 01
 - [ ] 6. Docs: new `i18n.md`, `database.md`; `index.md`, `app.md`, `facts.md`, `tests.md`, `conventions.md`, `notes.md`, `limitations.md`, `changelog.md`; remove this plan before merging
