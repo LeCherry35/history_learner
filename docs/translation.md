@@ -20,7 +20,7 @@ node --no-warnings --import ./app/node_modules/tsx/dist/loader.mjs app/scripts/t
 - Russian names are the usual readable ones, without Wikipedia's disambiguators: «Этельберт Кентский», not «Этельберт I (король Кента)». Keep what distinguishes namesakes.
 - A name already `checked` in the database is canonical: use it in tests and facts too, and correct other spellings there.
 - Use one spelling within a topic. English names are the ones in the program (Genseric, Raedwald), in tests and facts too.
-- Agreed: Велизарий (not Велисарий), Хунерих (not Гунерих), Гуаррасар, Реккесвинт, Теоделинда, «Утешение философией».
+- Agreed: Велизарий (not Велисарий), Хунерих (not Гунерих), Гуаррасар, Реккесвинт, Теоделинда, «Утешение философией»; Ираклий, Хосров I / II (Khosrow), Шахрбараз, Тервел, Муавия I, Маслама ибн Абд аль-Малик, Халид ибн аль-Валид, Амр ибн аль-Ас, Абд ар-Рахман аль-Гафики, Ипатий, Анфимий Тралльский, Роман Сладкопевец; восстание Ника (Nika riots), «История войн», Мосарабская хроника, Анналы королевства франков; битва при Пуатье = Battle of Tours; Yarmuk, al-Qadisiyyah, Pepin, Chlothar.
 
 ## Text rules
 - English tests and facts contain no Cyrillic. One Russian string has one English translation within a test (options and cards too).

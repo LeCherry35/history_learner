@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { defaultDbFile, openDb, SOURCE, TEXT_COLUMNS } from '../server/db.ts';
 import { exportAll, exportDir, hasUnexported, importAll, restoreDb } from '../server/dump.ts';
 import { ruDate } from '../server/i18n.ts';
+import { isKind } from '../src/testMix.ts';
 import { LANGS } from '../src/types.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -35,10 +36,11 @@ if (cmd === 'export') {
   const all = (sql: string, ...a: string[]) => db.prepare(sql).all(...a) as Record<string, any>[];
   const errors: string[] = [];
   const missing: string[] = [];
+  // Rounds of a known kind take title and hint from the UI dictionary.
+  const dictionary = new Set(all('SELECT id, kind FROM match_round').filter((r) => isKind(r.kind ?? undefined)).map((r) => r.id));
   const programTables = ['node_text', 'person_text', 'work_text'];
   for (const table of Object.keys(TEXT_COLUMNS)) {
     const src = programTables.includes(table) ? SOURCE.program : SOURCE.content;
-    const [{ n }] = all(`SELECT count(*) n FROM ${table} WHERE lang = ?`, src);
     const entity = table.replace(/_text$/, '');
     for (const r of all(`SELECT id FROM ${entity} WHERE id NOT IN (SELECT id FROM ${table} WHERE lang = ?)`, src)) errors.push(`${entity} ${r.id}: no source text`);
     for (const lang of LANGS.filter((l) => l !== src)) {
@@ -46,9 +48,9 @@ if (cmd === 'export') {
         `SELECT s.*, t.id IS NOT NULL AS has, t.src_rev AS made_from, t.status AS tr_status FROM ${table} s LEFT JOIN ${table} t ON t.id = s.id AND t.lang = ? WHERE s.lang = ?`,
         lang,
         src,
-      );
+      ).filter((r) => !dictionary.has(r.id));
       const ok = rows.filter((r) => r.has && r.made_from === r.rev);
-      console.log(`${entity} ${lang}: ${ok.length} / ${n}, checked ${ok.filter((r) => r.tr_status === 'checked').length}`);
+      console.log(`${entity} ${lang}: ${ok.length} / ${rows.length}, checked ${ok.filter((r) => r.tr_status === 'checked').length}`);
       for (const r of rows) {
         const label = r[TEXT_COLUMNS[table][0]];
         if (!r.has) missing.push(`${entity} ${r.id}: ${label}`);
