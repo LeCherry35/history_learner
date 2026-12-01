@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
-import type { MatchRound } from '../types';
+import type { Answer, MatchRound } from '../types';
 import { trText, useLang } from '../i18n';
 import { isKind, shuffle } from '../testMix';
 import { useWikiThumbs } from '../wikiThumbs';
@@ -9,6 +9,8 @@ interface Props {
   /** Card or slot text → English Wikipedia page title. */
   wiki: Record<string, string>;
   onBack: () => void;
+  /** Gets the placed cards of a round when it is checked; cards left in the pool are not sent. */
+  onAnswer: (answers: Answer[]) => void;
 }
 
 const CARD_TYPE = 'application/x-learner-card';
@@ -63,7 +65,7 @@ function Confetti() {
   );
 }
 
-export default function MatchTest({ rounds, wiki, onBack }: Props) {
+export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
   const { lang, t } = useLang();
   const [states, setStates] = useState<RoundState[]>(() => rounds.map(newRound));
   const [idx, setIdx] = useState(0);
@@ -129,6 +131,11 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const check = () => {
     update((s) => ({ ...s, checked: true }));
     if (correctCount(round, st) === total) setParty((p) => p + 1);
+    onAnswer(
+      round.slots.flatMap((slot, i) => slot.answers.flatMap((card, k) =>
+        st.place[card] === POOL ? [] : [{ id: slot.ids[k], correct: st.place[card] === i }],
+      )),
+    );
   };
 
   const renderCard = (card: string, slot: number) => {

@@ -20,7 +20,7 @@ const CONTENT: Record<string, string> = {
   match_item: 'id', match_item_text: 'id, lang',
   fact: 'id', fact_text: 'id, lang',
 };
-const PROGRESS: Record<string, string> = { progress: 'node_id', note: 'id' };
+const PROGRESS: Record<string, string> = { progress: 'node_id', note: 'id', answer: 'item_id, at' };
 
 const dumpTable = (db: DatabaseSync, table: string, order: string) => {
   const rows = db.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all();

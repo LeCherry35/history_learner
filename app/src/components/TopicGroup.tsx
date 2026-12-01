@@ -1,15 +1,18 @@
 import type { DragEvent } from 'react';
 import { DRAG_TYPE } from '../api';
 import type { IndexEntry } from '../App';
-import type { ProgressState, Status } from '../types';
+import type { ProgressState, Scores, Status } from '../types';
 import { useLang } from '../i18n';
+import { colorScore } from '../progress';
 import type { Group } from './Board';
+import ScoreDot from './ScoreDot';
 
 interface Props {
   group: Group;
   column: Status;
   entry: IndexEntry;
   progress: ProgressState;
+  scores: Scores;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -26,8 +29,10 @@ function NoteCount({ n }: { n: number }) {
 }
 
 /** A topic header with the topic's points that belong to this column. */
-export default function TopicGroup({ group, column, entry, progress, selectedId, onSelect }: Props) {
+export default function TopicGroup({ group, column, entry, progress, scores, selectedId, onSelect }: Props) {
   const { topic, points } = group;
+  // Points have no scores of their own yet, so they show the topic's.
+  const score = colorScore(topic, null, scores);
   const topicStatus = progress.items[topic.id]?.status;
   const total = topic.children.length;
   const done = topic.children.filter((p) => progress.items[p.id]?.status === 'complete').length;
@@ -57,7 +62,7 @@ export default function TopicGroup({ group, column, entry, progress, selectedId,
           onDragStart={dragStart(p.id)}
           onClick={() => onSelect(p.id)}
         >
-          <span className={`dot ${column}`} />
+          <ScoreDot score={score} />
           <span className="point-title">{p.title}</span>
           <NoteCount n={progress.items[p.id]?.notes.length ?? 0} />
         </div>

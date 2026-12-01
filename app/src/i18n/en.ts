@@ -4,7 +4,8 @@ const rules = new Intl.PluralRules('en');
 const plural = (n: number, forms: Forms) => `${n} ${forms[rules.select(n)] ?? forms.other}`;
 
 export const en = {
-  subtitle: 'World History Program',
+  progressTitle: ({ pct, points, max }: { pct: number; points: number; max: number }) =>
+    `Progress: ${pct.toFixed(1)}% (${points} of ${max} points)`,
   tests: 'Tests',
   dismiss: 'Dismiss',
   language: 'Language',
@@ -14,19 +15,18 @@ export const en = {
   collapseAll: 'Collapse all',
 
   status: { in_progress: 'In progress', complete: 'Complete', none: 'Not started' },
-  column: { in_progress: 'In Progress', complete: 'Complete' },
   dropOnBoard: 'Drop topics or points here',
   noteCount: (n: number) => plural(n, { one: 'note', other: 'notes' }),
 
   close: 'Close',
   start: 'Start',
-  markComplete: 'Mark complete',
-  removeFromBoard: 'Remove from board',
   toTopic: '↑ Topic',
   details: 'Details',
   points: 'Points',
   contents: 'Contents',
   notes: 'Notes',
+  score: 'Score',
+  topicScore: 'Topic score',
   notePlaceholder: 'Add a note… (Ctrl+Enter to save)',
   addNote: 'Add note',
   notesLocked: { topic: 'Move this topic to In Progress to add notes.', point: 'Move this point to In Progress to add notes.' },
@@ -50,12 +50,13 @@ export const en = {
   },
 
   randomFact: 'Random fact',
-  factLevel: { basic: 'Basics', advanced: 'Deeper' },
   anotherFact: 'Another fact',
 
   level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   levels: 'Levels',
   levelsHint: 'Question difficulty (easy/medium/hard counts are shown per topic)',
+  unsolvedOnly: 'Only not yet answered right',
+  unsolvedHint: 'Skip questions and visual cards already answered right',
   toSetup: '← Setup',
   testOf: (n: number) => `Test: ${plural(n, { one: 'topic', other: 'topics' })}`,
   modeHint: 'When answers are checked',

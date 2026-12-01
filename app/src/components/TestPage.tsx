@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { trText, useLang } from '../i18n';
 import type { MixedQuestion } from '../testMix';
+import type { Answer } from '../types';
 
 export type QuizMode = 'end' | 'instant';
 
@@ -11,11 +12,13 @@ interface Props {
   topicTitle: (q: MixedQuestion) => string;
   /** Reshuffles and restarts the quiz. */
   onRetry: () => void;
+  /** Gets each answer once, when it is judged. */
+  onAnswer: (answers: Answer[]) => void;
   /** Opens the visual block; shown after Check when there is one. */
   onNext?: () => void;
 }
 
-export default function TestPage({ questions, mode, topicTitle, onRetry, onNext }: Props) {
+export default function TestPage({ questions, mode, topicTitle, onRetry, onAnswer, onNext }: Props) {
   const { lang, t } = useLang();
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [locked, setLocked] = useState<Set<number>>(new Set());
@@ -27,7 +30,17 @@ export default function TestPage({ questions, mode, topicTitle, onRetry, onNext 
 
   const pick = (i: number, j: number) => {
     setPicked({ ...picked, [i]: j });
-    if (mode === 'instant') setLocked(new Set(locked).add(i));
+    if (mode !== 'instant') return;
+    setLocked(new Set(locked).add(i));
+    onAnswer([{ id: questions[i].id, correct: j === questions[i].answer }]);
+  };
+
+  /** Locked questions were sent when answered. */
+  const check = () => {
+    setChecked(true);
+    onAnswer(
+      questions.flatMap((q, i) => (picked[i] === undefined || locked.has(i) ? [] : [{ id: q.id, correct: picked[i] === q.answer }])),
+    );
   };
 
   return (
@@ -82,7 +95,7 @@ export default function TestPage({ questions, mode, topicTitle, onRetry, onNext 
             <span className="muted">
               {locked.size > 0 && t.rightSoFar(lockedRight, locked.size)}{t.answered(answered, questions.length)}
             </span>
-            <button onClick={() => setChecked(true)} disabled={answered === 0}>{t.check}</button>
+            <button onClick={check} disabled={answered === 0}>{t.check}</button>
           </>
         )}
       </div>

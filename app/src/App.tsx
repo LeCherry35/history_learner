@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useLang } from './i18n';
-import { LANGS, type ProgramNode, type ProgressState, type Status } from './types';
+import { LANGS, type Answer, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
 import TestsPage from './components/TestsPage';
 import FactPopup from './components/FactPopup';
+import { overallProgress, progressBackground } from './progress';
 
 export interface IndexEntry {
   node: ProgramNode;
@@ -46,6 +47,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testIds, setTestIds] = useState<Set<string>>(new Set());
+  const [scores, setScores] = useState<Scores>({});
   const [testsOpen, setTestsOpen] = useState(onTestsPage);
 
   useEffect(() => {
@@ -60,9 +62,10 @@ export default function App() {
 
   const reload = useCallback(async () => {
     try {
-      const [s, ids] = await Promise.all([api.progress(), api.tests()]);
+      const [s, ids, sc] = await Promise.all([api.progress(), api.tests(), api.scores()]);
       setProgress(s);
       setTestIds(new Set(ids));
+      setScores(sc);
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -87,6 +90,8 @@ export default function App() {
 
   const index = useMemo(() => buildIndex(program), [program]);
 
+  const overall = useMemo(() => overallProgress(program, scores), [program, scores]);
+
   const run = async (call: () => Promise<ProgressState>) => {
     try {
       setProgress(await call());
@@ -98,6 +103,10 @@ export default function App() {
 
   const move = (id: string, status: Status | null, order?: number) => run(() => api.move(id, status, order));
 
+  const answer = (answers: Answer[]) => {
+    if (answers.length) api.answer(answers).then(setScores, (e) => setError(String(e)));
+  };
+
   /** Removing a point from the board removes its whole topic (a point can't be "not started" alone). */
   const removeFromBoard = (id: string) => {
     const level = index.get(id)?.node.level;
@@ -108,9 +117,8 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="topbar" style={{ background: progressBackground(overall.pct) }} title={t.progressTitle(overall)}>
         <span className="logo">Learner</span>
-        <span className="muted">{t.subtitle}</span>
         {error && (
           <span className="error" onClick={() => setError(null)} title={t.dismiss}>
             {t.requestFailed(error)}
@@ -129,25 +137,28 @@ export default function App() {
       </header>
       <FactPopup />
       {testsOpen ? (
-        <TestsPage program={program} progress={progress} testIds={testIds} />
+        <TestsPage program={program} progress={progress} scores={scores} testIds={testIds} onAnswer={answer} />
       ) : (
       <div className="main">
         <ExplorerTree
           roots={program}
           progress={progress}
+          scores={scores}
+          tinted
           selectedId={selectedId}
           onSelect={setSelectedId}
           onDropBack={removeFromBoard}
         />
-        <Board index={index} progress={progress} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
+        <Board index={index} progress={progress} scores={scores} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
         {selected && (
           <NotesPanel
             key={selected.node.id}
             entry={selected}
             progress={progress}
+            scores={scores}
+            testIds={testIds}
             onSelect={setSelectedId}
             onClose={() => setSelectedId(null)}
-            onMove={(status) => (status ? move(selected.node.id, status, Date.now()) : removeFromBoard(selected.node.id))}
             onAdd={(text) => run(() => api.addNote(selected.node.id, text))}
             onEdit={(noteId, text) => run(() => api.editNote(selected.node.id, noteId, text))}
             onDelete={(noteId) => run(() => api.deleteNote(selected.node.id, noteId))}

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, DRAG_TYPE } from '../api';
-import { TEST_LEVELS, type MatchRound, type ProgramNode, type ProgressState, type TestLevel, type TopicTest } from '../types';
-import { buildRounds, filterLevels, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
+import { TEST_LEVELS, type Answer, type MatchRound, type ProgramNode, type ProgressState, type Scores, type TestLevel, type TopicTest } from '../types';
+import { buildRounds, filterLevels, filterUnsolved, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
 import { useLang } from '../i18n';
+import { topicsOf } from '../progress';
 import ExplorerTree from './ExplorerTree';
 import TestPage, { type QuizMode } from './TestPage';
 import MatchTest from './MatchTest';
@@ -10,16 +11,21 @@ import MatchTest from './MatchTest';
 interface Props {
   program: ProgramNode[];
   progress: ProgressState;
+  scores: Scores;
   /** Topic ids that have a test. */
   testIds: Set<string>;
+  /** Saves judged answers for scoring. */
+  onAnswer: (answers: Answer[]) => void;
 }
 
 const SETUP_KEY = 'learner.testSetup';
-const DEFAULT_SETUP: Setup = { topics: [], levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end' };
+const DEFAULT_SETUP: Setup = { topics: [], levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end', unsolved: false };
 
 interface Setup {
   topics: string[];
   levels: TestLevel[];
+  /** Only questions and cards not yet answered right. */
+  unsolved: boolean;
   questions: number;
   rounds: number;
   mode: QuizMode;
@@ -46,7 +52,6 @@ function prune(nodes: ProgramNode[], testIds: Set<string>): ProgramNode[] {
   });
 }
 
-const topicsUnder = (n: ProgramNode): ProgramNode[] => (n.level === 'topic' ? [n] : n.children.flatMap(topicsUnder));
 
 function findNode(nodes: ProgramNode[], id: string): ProgramNode | null {
   for (const n of nodes) {
@@ -61,7 +66,7 @@ const clamp = (n: number, max: number) => Math.max(0, Math.min(Math.floor(n) || 
 
 type Phase = 'setup' | 'quiz' | 'match';
 
-export default function TestsPage({ program, progress, testIds }: Props) {
+export default function TestsPage({ program, progress, scores, testIds, onAnswer: saveAnswers }: Props) {
   const { t: msg } = useLang();
   const [setup, setSetup] = useState<Setup>(loadSetup);
   const [tests, setTests] = useState<Record<string, TopicTest>>({});
@@ -71,6 +76,21 @@ export default function TestsPage({ program, progress, testIds }: Props) {
   const [questions, setQuestions] = useState<MixedQuestion[]>([]);
   const [rounds, setRounds] = useState<MatchRound[]>([]);
   const [run, setRun] = useState(0);
+  const [solved, setSolved] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    api.solved().then(
+      (ids) => setSolved((s) => new Set([...s, ...ids])),
+      (e) => setError(String(e)),
+    );
+  }, []);
+
+  /** Marks right answers solved locally, so a Retry excludes them without waiting for the server. */
+  const onAnswer = (answers: Answer[]) => {
+    const right = answers.filter((a) => a.correct).map((a) => a.id);
+    if (right.length) setSolved((s) => new Set([...s, ...right]));
+    saveAnswers(answers);
+  };
 
   const roots = useMemo(() => prune(program, testIds), [program, testIds]);
   const topics = useMemo(
@@ -99,16 +119,17 @@ export default function TestsPage({ program, progress, testIds }: Props) {
 
   const chosen: LoadedTest[] = topics.filter((t) => tests[t.id]).map((t) => ({ ...tests[t.id], id: t.id }));
   const ready = chosen.length === topics.length && topics.length > 0;
-  const leveled = filterLevels(chosen, setup.levels);
+  const base = setup.unsolved ? filterUnsolved(chosen, solved) : chosen;
+  const leveled = filterLevels(base, setup.levels);
   const maxQuestions = leveled.reduce((n, t) => n + t.questions.length, 0);
-  const maxRounds = roundGroupCount(chosen);
+  const maxRounds = roundGroupCount(base);
   const qCount = clamp(setup.questions, maxQuestions);
   const rCount = clamp(setup.rounds, maxRounds);
 
   const add = (id: string) => {
     const node = findNode(roots, id);
     if (!node) return;
-    const ids = topicsUnder(node).map((n) => n.id).filter((t) => !setup.topics.includes(t));
+    const ids = topicsOf(node).map((n) => n.id).filter((t) => !setup.topics.includes(t));
     setSetup((s) => ({ ...s, topics: [...s.topics, ...ids] }));
   };
   const remove = (id: string) => setSetup((s) => ({ ...s, topics: s.topics.filter((t) => t !== id) }));
@@ -120,7 +141,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
 
   const start = () => {
     const qs = pickQuestions(leveled, qCount);
-    const rs = buildRounds(chosen, rCount);
+    const rs = buildRounds(base, rCount);
     setQuestions(qs);
     setRounds(rs);
     setRun((r) => r + 1);
@@ -128,7 +149,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
   };
 
   if (phase === 'match') {
-    return <MatchTest key={run} rounds={rounds} wiki={mergeWiki(chosen)} onBack={() => setPhase('setup')} />;
+    return <MatchTest key={run} rounds={rounds} wiki={mergeWiki(chosen)} onBack={() => setPhase('setup')} onAnswer={onAnswer} />;
   }
 
   if (phase === 'quiz') {
@@ -154,6 +175,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
           mode={setup.mode}
           topicTitle={(q) => findNode(roots, q.topicId)?.title ?? q.topic}
           onRetry={start}
+          onAnswer={onAnswer}
           onNext={rounds.length ? () => setPhase('match') : undefined}
         />
       </div>
@@ -165,6 +187,7 @@ export default function TestsPage({ program, progress, testIds }: Props) {
       <ExplorerTree
         roots={roots}
         progress={progress}
+        scores={scores}
         selectedId={null}
         onSelect={() => {}}
         hint={msg.testTreeHint}
@@ -212,6 +235,10 @@ export default function TestsPage({ program, progress, testIds }: Props) {
             </label>
           ))}
         </div>
+        <label className="test-levels" title={msg.unsolvedHint}>
+          <input type="checkbox" checked={setup.unsolved} onChange={() => setSetup((s) => ({ ...s, unsolved: !s.unsolved }))} />
+          {msg.unsolvedOnly}
+        </label>
         <div className="test-counts">
           <label>
             {msg.questions}

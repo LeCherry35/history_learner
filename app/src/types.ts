@@ -71,7 +71,7 @@ export interface MatchRound {
   title: string;
   hint?: string;
   /** A box; its capacity is the number of answers. Cards are all answers of the round. */
-  slots: { label: string; answers: string[] }[];
+  slots: { label: string; answers: string[]; /** Card ids, parallel to `answers`. */ ids: string[] }[];
   tr?: TopicTest['tr'];
 }
 
@@ -80,6 +80,7 @@ export type TestLevel = 'easy' | 'medium' | 'hard';
 export const TEST_LEVELS: TestLevel[] = ['easy', 'medium', 'hard'];
 
 export interface TestQuestion {
+  id: string;
   level: TestLevel;
   q: string;
   options: string[];
@@ -109,6 +110,15 @@ export interface ItemProgress {
 export interface ProgressState {
   items: Record<string, ItemProgress>;
 }
+
+/** An answer to a question or a match card (by id). */
+export interface Answer {
+  id: string;
+  correct: boolean;
+}
+
+/** Topic id → points. */
+export type Scores = Record<string, number>;
 
 export interface RandomFact {
   topicId: string;

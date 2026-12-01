@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import type { IndexEntry } from '../App';
-import type { Note, ProgressState, Status } from '../types';
+import type { Note, ProgressState, Scores } from '../types';
 import { useLang } from '../i18n';
+import { colorScore, topicsOf } from '../progress';
 import PeopleWorks from './PeopleWorks';
+import ScoreDot from './ScoreDot';
 
 interface Props {
   entry: IndexEntry;
   progress: ProgressState;
+  scores: Scores;
+  /** Topic ids that have a test. */
+  testIds: Set<string>;
   onSelect: (id: string) => void;
   onClose: () => void;
-  /** null = remove from board (for a point: removes its whole topic). */
-  onMove: (status: Status | null) => void;
   onAdd: (text: string) => void;
   onEdit: (noteId: string, text: string) => void;
   onDelete: (noteId: string) => void;
@@ -68,7 +71,7 @@ function NoteView({ note, editable, onEdit, onDelete }: {
   );
 }
 
-export default function NotesPanel({ entry, progress, onSelect, onClose, onMove, onAdd, onEdit, onDelete }: Props) {
+export default function NotesPanel({ entry, progress, scores, testIds, onSelect, onClose, onAdd, onEdit, onDelete }: Props) {
   const { t } = useLang();
   const [draft, setDraft] = useState('');
   const { node, parent, path } = entry;
@@ -78,6 +81,9 @@ export default function NotesPanel({ entry, progress, onSelect, onClose, onMove,
   const notes = item?.notes ?? [];
   const isPoint = node.level === 'point';
   const canTrack = node.level === 'topic' || isPoint;
+  /** A point scores through its topic; an era or period sums its topics. */
+  const scored = (isPoint ? (parent ? [parent.id] : []) : topicsOf(node).map((n) => n.id)).filter((id) => testIds.has(id) || id in scores);
+  const score = scored.reduce((n, id) => n + (scores[id] ?? 0), 0);
 
   const add = () => {
     if (!draft.trim()) return;
@@ -97,11 +103,6 @@ export default function NotesPanel({ entry, progress, onSelect, onClose, onMove,
 
       <div className="status-bar">
         {canTrack && <span className={`badge ${status ?? 'none'}`}>{t.status[status ?? 'none']}</span>}
-        {status !== 'in_progress' && <button onClick={() => onMove('in_progress')}>{t.start}</button>}
-        {status !== 'complete' && <button onClick={() => onMove('complete')}>{t.markComplete}</button>}
-        {!isPoint && (
-          <button className="ghost" onClick={() => onMove(null)}>{t.removeFromBoard}</button>
-        )}
         {isPoint && parent && (
           <button className="ghost" onClick={() => onSelect(parent.id)}>{t.toTopic}</button>
         )}
@@ -123,11 +124,10 @@ export default function NotesPanel({ entry, progress, onSelect, onClose, onMove,
           <h3>{node.level === 'topic' ? t.points : t.contents}</h3>
           <ul className="child-list">
             {node.children.map((c) => {
-              const s = progress.items[c.id]?.status;
               const n = progress.items[c.id]?.notes.length ?? 0;
               return (
                 <li key={c.id} onClick={() => onSelect(c.id)}>
-                  <span className={`dot ${s ?? 'none'}`} />
+                  <ScoreDot score={colorScore(c, node, scores)} />
                   <span className="label">{c.title}</span>
                   {n > 0 && <span className="note-count">📝 {n}</span>}
                 </li>
@@ -164,6 +164,13 @@ export default function NotesPanel({ entry, progress, onSelect, onClose, onMove,
               onDelete={() => onDelete(n.id)}
             />
           ))}
+        </section>
+      )}
+
+      {scored.length > 0 && (
+        <section className="score">
+          <h3>{isPoint ? t.topicScore : t.score}</h3>
+          <span className="score-value">{score}</span>
         </section>
       )}
     </aside>

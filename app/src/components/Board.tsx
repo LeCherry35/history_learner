@@ -1,11 +1,11 @@
 import type { Index } from '../App';
-import type { ProgramNode, ProgressState, Status } from '../types';
-import { useLang } from '../i18n';
+import type { ProgramNode, ProgressState, Scores, Status } from '../types';
 import Column from './Column';
 
 interface Props {
   index: Index;
   progress: ProgressState;
+  scores: Scores;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onMove: (id: string, status: Status, order: number) => void;
@@ -35,18 +35,17 @@ function groupsFor(status: Status, index: Index, progress: ProgressState): Group
   return groups.sort((a, b) => progress.items[a.topic.id].order - progress.items[b.topic.id].order);
 }
 
-export default function Board({ index, progress, selectedId, onSelect, onMove }: Props) {
-  const { t } = useLang();
+export default function Board({ index, progress, scores, selectedId, onSelect, onMove }: Props) {
   return (
     <section className="board">
       {COLUMNS.map((status) => (
         <Column
           key={status}
           status={status}
-          title={t.column[status]}
           groups={groupsFor(status, index, progress)}
           index={index}
           progress={progress}
+          scores={scores}
           selectedId={selectedId}
           onSelect={onSelect}
           onDrop={(id, order) => onMove(id, status, order)}

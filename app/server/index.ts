@@ -8,7 +8,8 @@ import { exportDir, exportProgress, restoreDb } from './dump.ts';
 import { indexProgram } from './parseProgram.ts';
 import { applyStatus, normalize } from './rules.ts';
 import { Store } from './store.ts';
-import { LANGS, type Lang, type Status } from '../src/types.ts';
+import { loadScores, recordAnswers, solvedItems } from './scores.ts';
+import { LANGS, type Answer, type Lang, type Status } from '../src/types.ts';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dbFile = process.env.DB_FILE ?? defaultDbFile;
@@ -19,14 +20,15 @@ if (!fs.existsSync(dbFile)) {
 }
 const db = openDb(dbFile);
 // Only the real database is exported; a copy opened through DB_FILE must not overwrite the files in git.
-const store = new Store(db, () => {
+const exportUserData = () => {
   if (process.env.DB_FILE) return;
   try {
     exportProgress(db);
   } catch (e) {
     console.error('progress is saved, but its export failed:', e);
   }
-});
+};
+const store = new Store(db, exportUserData);
 const programIndex = () => indexProgram(loadStructure(db));
 store.mutate((state) => normalize(state, programIndex()));
 const PORT = Number(process.env.PORT ?? 3001);
@@ -104,6 +106,32 @@ app.get('/api/tests/:id', (req, res) => {
     return;
   }
   res.json(test);
+});
+
+/** Topic id → points. */
+app.get('/api/scores', (_req, res) => {
+  res.json(loadScores(db));
+});
+
+/** Ids of questions and match cards answered right. */
+app.get('/api/answers/solved', (_req, res) => {
+  res.json(solvedItems(db));
+});
+
+/** Body { answers: [{ id, correct }] }: question or match card ids. Returns the scores. */
+app.post('/api/answers', (req, res) => {
+  const answers = req.body?.answers as Answer[];
+  if (!Array.isArray(answers) || !answers.every((a) => typeof a?.id === 'string' && typeof a?.correct === 'boolean')) {
+    res.status(400).json({ error: 'invalid answers' });
+    return;
+  }
+  const unknown = recordAnswers(db, answers);
+  if (unknown.length) {
+    res.status(400).json({ error: `unknown items: ${unknown.join(', ')}` });
+    return;
+  }
+  exportUserData();
+  res.json(loadScores(db));
 });
 
 /** A random fact of a topic that is in progress. */

@@ -1,4 +1,4 @@
-import type { Lang, ProgramNode, ProgressState, RandomFact, Status, TopicTest } from './types';
+import type { Answer, Lang, ProgramNode, ProgressState, RandomFact, Scores, Status, TopicTest } from './types';
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -26,6 +26,9 @@ export const api = {
   tests: () => request<string[]>('GET', '/api/tests'),
   randomFact: () => request<RandomFact>('GET', '/api/facts/random'),
   test: (topicId: string) => request<TopicTest>('GET', `/api/tests/${encodeURIComponent(topicId)}`),
+  scores: () => request<Scores>('GET', '/api/scores'),
+  solved: () => request<string[]>('GET', '/api/answers/solved'),
+  answer: (answers: Answer[]) => request<Scores>('POST', '/api/answers', { answers }),
 };
 
 /** MIME type used for drag & drop payloads (the node id). */

@@ -11,16 +11,45 @@ export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
 /** Language the content of a table is written in; the other languages are translations of it. */
 export const SOURCE = { program: 'en', content: 'ru' } as const satisfies Record<string, Lang>;
 
+const SCHEMA_VERSION = 2;
+/** Upgrades of an existing database: version → SQL that brings it there from the previous one. */
+const MIGRATIONS: Record<number, string> = {
+  2: `CREATE TABLE answer (
+    item_id  TEXT NOT NULL,
+    at       TEXT NOT NULL,
+    topic_id TEXT NOT NULL,
+    correct  INTEGER NOT NULL CHECK (correct IN (0, 1)),
+    points   INTEGER NOT NULL,
+    PRIMARY KEY (item_id, at)
+  ) STRICT;`,
+};
+
 export function openDb(file: string): DatabaseSync {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 10000; PRAGMA foreign_keys = ON;');
+  migrate(db);
   return db;
+}
+
+const setSchema = (db: DatabaseSync, version: number) =>
+  void db.prepare("INSERT INTO meta VALUES ('schema', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(String(version));
+
+/** A new, empty file is left to `createDb`. */
+function migrate(db: DatabaseSync) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'meta'").get()) return;
+  const from = Number(db.prepare("SELECT value FROM meta WHERE key = 'schema'").get()?.value ?? 1);
+  for (let v = from + 1; v <= SCHEMA_VERSION; v++) {
+    transaction(db, () => {
+      db.exec(MIGRATIONS[v]);
+      setSchema(db, v);
+    });
+  }
 }
 
 export function createDb(file: string): DatabaseSync {
   const db = openDb(file);
   db.exec(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
-  db.prepare('INSERT INTO meta VALUES (?, ?)').run('schema', '1');
+  setSchema(db, SCHEMA_VERSION);
   return db;
 }
 
@@ -168,6 +197,7 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
   return {
     title: nodeTitle(db, topicId, src) ?? topicId,
     questions: questions.map((x) => ({
+      id: x.id,
       level: x.level as TestLevel,
       q: q(x.id).q,
       options: JSON.parse(q(x.id).options),
@@ -182,7 +212,10 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
           ...(r(x.id).hint && { hint: r(x.id).hint }),
           slots: items
             .filter((s) => s.round_id === x.id && !s.slot_id)
-            .map((s) => ({ label: i(s.id), answers: items.filter((c) => c.slot_id === s.id).map((c) => i(c.id)) })),
+            .map((s) => {
+              const cards = items.filter((c) => c.slot_id === s.id);
+              return { label: i(s.id), answers: cards.map((c) => i(c.id)), ids: cards.map((c) => c.id) };
+            }),
         })),
         ...(Object.keys(wiki).length && { wiki }),
       },

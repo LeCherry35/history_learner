@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DRAG_TYPE } from '../api';
+import { nodeScore, scoreTint, type NodeScore } from '../progress';
 import { useLang } from '../i18n';
-import type { ProgramNode, ProgressState } from '../types';
+import type { ProgramNode, ProgressState, Scores } from '../types';
+import ScoreDot from './ScoreDot';
 
 const EXPANDED_KEY = 'learner.expanded';
 
@@ -16,6 +18,10 @@ function loadExpanded(): Set<string> {
 interface Props {
   roots: ProgramNode[];
   progress: ProgressState;
+  /** Colour the status dots. */
+  scores: Scores;
+  /** Also tint the rows by score (the main page). */
+  tinted?: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Called when a board card is dropped on the tree; without it the tree is not a drop target. */
@@ -50,7 +56,7 @@ function filterIds(roots: ProgramNode[], query: string): Set<string> | null {
   return visible;
 }
 
-export default function ExplorerTree({ roots, progress, selectedId, onSelect, onDropBack, hint }: Props) {
+export default function ExplorerTree({ roots, progress, scores, tinted, selectedId, onSelect, onDropBack, hint }: Props) {
   const { t } = useLang();
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
   const [query, setQuery] = useState('');
@@ -76,11 +82,16 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
 
   const statusOf = (id: string) => progress.items[id]?.status;
 
-  const renderNode = (node: ProgramNode, depth: number) => {
+  /** `parentScore`: a point takes its topic's colour, since points have no scores of their own yet. */
+  const renderNode = (node: ProgramNode, depth: number, parentScore?: NodeScore) => {
     if (visible && !visible.has(node.id)) return null;
     const isFolder = node.children.length > 0;
     const open = visible ? true : expanded.has(node.id);
     const status = statusOf(node.id);
+    const isPoint = node.level === 'point';
+    // A topic is coloured by its score, an era or period by the average of its topics; nodes without answers stay plain.
+    const score = isPoint ? parentScore : nodeScore(node, scores);
+    const scored = tinted && score ? scoreTint(score.avg) : undefined;
     let counter: string | null = null;
     if (isFolder) {
       const ls = leaves(node);
@@ -88,10 +99,11 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
       counter = `${done}/${ls.length}`;
     }
     return (
-      <div key={node.id}>
+      // A coloured folder tints its block too, so the gaps between its rows take its colour.
+      <div key={node.id} style={isFolder && scored ? { background: scored.background } : undefined}>
         <div
-          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}`}
-          style={{ paddingLeft: 8 + depth * 16 }}
+          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}${scored ? ' scored' : ''}`}
+          style={{ paddingLeft: 8 + depth * 16, ...scored }}
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData(DRAG_TYPE, node.id);
@@ -114,10 +126,11 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
           </span>
           <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
           <span className="label">{node.title}</span>
+          {scored && score && !isPoint && <span className="score-pill">{score.sum}</span>}
           {counter && <span className="counter">{counter}</span>}
-          {status && <span className={`dot ${status}`} title={t.status[status]} />}
+          {status && <ScoreDot score={score?.avg ?? 0} title={t.status[status]} />}
         </div>
-        {isFolder && open && node.children.map((c) => renderNode(c, depth + 1))}
+        {isFolder && open && node.children.map((c) => renderNode(c, depth + 1, score))}
       </div>
     );
   };

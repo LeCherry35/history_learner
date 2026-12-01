@@ -1,23 +1,23 @@
 import { useRef, useState } from 'react';
 import { DRAG_TYPE } from '../api';
 import { topicIdOf, type Index } from '../App';
-import type { ProgressState, Status } from '../types';
+import type { ProgressState, Scores, Status } from '../types';
 import type { Group } from './Board';
 import { useLang } from '../i18n';
 import TopicGroup from './TopicGroup';
 
 interface Props {
   status: Status;
-  title: string;
   groups: Group[];
   index: Index;
   progress: ProgressState;
+  scores: Scores;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onDrop: (id: string, order: number) => void;
 }
 
-export default function Column({ status, title, groups, index, progress, selectedId, onSelect, onDrop }: Props) {
+export default function Column({ status, groups, index, progress, scores, selectedId, onSelect, onDrop }: Props) {
   const { t } = useLang();
   const listRef = useRef<HTMLDivElement>(null);
   /** Group index before which the dragged item would be inserted; null when not dragging over. */
@@ -67,10 +67,6 @@ export default function Column({ status, title, groups, index, progress, selecte
         if (id) onDrop(id, orderFor(id, pos));
       }}
     >
-      <div className="column-head">
-        <span>{title}</span>
-        <span className="count">{groups.length}</span>
-      </div>
       <div className="column-list" ref={listRef}>
         {groups.map((g, i) => (
           <div key={g.topic.id}>
@@ -80,6 +76,7 @@ export default function Column({ status, title, groups, index, progress, selecte
               column={status}
               entry={index.get(g.topic.id)!}
               progress={progress}
+              scores={scores}
               selectedId={selectedId}
               onSelect={onSelect}
             />

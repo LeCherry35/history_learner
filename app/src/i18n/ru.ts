@@ -7,7 +7,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 };
 
 export const ru: Messages = {
-  subtitle: 'Программа по всемирной истории',
+  progressTitle: ({ pct, points, max }) => `Прогресс: ${pct.toFixed(1)}% (${points} из ${max} очков)`,
   tests: 'Тесты',
   dismiss: 'Скрыть',
   language: 'Язык',
@@ -17,19 +17,18 @@ export const ru: Messages = {
   collapseAll: 'Свернуть всё',
 
   status: { in_progress: 'В процессе', complete: 'Завершено', none: 'Не начато' },
-  column: { in_progress: 'В процессе', complete: 'Завершено' },
   dropOnBoard: 'Перетащите сюда темы или пункты',
   noteCount: (n) => plural(n, 'заметка', 'заметки', 'заметок'),
 
   close: 'Закрыть',
   start: 'Начать',
-  markComplete: 'Завершить',
-  removeFromBoard: 'Убрать с доски',
   toTopic: '↑ К теме',
   details: 'Подробности',
   points: 'Пункты',
   contents: 'Содержание',
   notes: 'Заметки',
+  score: 'Очки',
+  topicScore: 'Очки темы',
   notePlaceholder: 'Новая заметка… (Ctrl+Enter — сохранить)',
   addNote: 'Добавить заметку',
   notesLocked: {
@@ -56,12 +55,13 @@ export const ru: Messages = {
   },
 
   randomFact: 'Случайный факт',
-  factLevel: { basic: 'Основы', advanced: 'Глубже' },
   anotherFact: 'Ещё факт',
 
   level: { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' },
   levels: 'Уровни',
   levelsHint: 'Сложность вопросов (у темы показано число лёгких/средних/сложных)',
+  unsolvedOnly: 'Только ещё не отвеченные верно',
+  unsolvedHint: 'Пропускать вопросы и карточки, на которые уже ответили верно',
   toSetup: '← Настройка',
   testOf: (n) => `Тест: ${plural(n, 'тема', 'темы', 'тем')}`,
   modeHint: 'Когда проверять ответы',

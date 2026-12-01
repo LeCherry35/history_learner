@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+- **Scores**: test answers are saved in the database (table `answer`) and earn points per topic: +3/+4/+5 for a right easy/medium/hard question, +3 for a right match card, −2 for a wrong one, until the item is first answered right. The score is shown at the bottom of the side panel. Rules: `app.md` → Scores.
+- Topics with answers in the explorer tree are coloured by score and show it (grey below 0, then pink → yellow → green → light blue → deep blue at 500; thresholds 10 / 50 / 100 / 250 / 500).
+- All progress settings (answer points, level thresholds and colours, 100 % of a topic, header scale, tree tint, fact levels) are in one config, `app/src/progress/config.ts`; colours and calculations in `app/src/progress/` (`app.md` → Progress config).
+- Status dots (tree, board, side panel, tests page) now show the progress colour of their topic. The random fact popup drops the level badge; on hover it plays a random animated effect in the level's colour (basics green, deeper deep blue), and a click switches the effect.
+- The board columns have no headers or coloured top bars.
+- The header is an overall progress bar (1500 points per topic = 100 %) filled with the level colours; the subtitle is gone.
+- Test setup option «Only not yet answered right»: skips questions and visual cards already answered right.
+- Schema version 2 with automatic migration of an existing database.
+
 ## 1.0 — 2026-12-01 (first version)
 
 ### Study program

@@ -184,3 +184,14 @@ CREATE TABLE note (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 ) STRICT;
+
+-- Test answers, a log. item_id: a question or a match card (no foreign key, like progress);
+-- points are the ones given at the time.
+CREATE TABLE answer (
+  item_id  TEXT NOT NULL,
+  at       TEXT NOT NULL,
+  topic_id TEXT NOT NULL,
+  correct  INTEGER NOT NULL CHECK (correct IN (0, 1)),
+  points   INTEGER NOT NULL,
+  PRIMARY KEY (item_id, at)
+) STRICT;

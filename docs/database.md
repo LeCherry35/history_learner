@@ -10,16 +10,19 @@ SQLite is the source of all content and progress: `app/data/learner.db` (git-ign
 - Texts are in `<entity>_text`, one row per language. Source language: program, people and works EN; tests and facts RU.
   - `rev` grows with each change of a text; a translation's `src_rev` is the source's `rev` it was made from. If they differ, the translation is outdated and the source is shown.
   - `status`: `draft` or `checked`.
+- User data: `progress`, `note`, `answer` (log of test answers with points, `app.md` → Scores).
+- `meta.schema` is the schema version; `openDb` upgrades an older database through `MIGRATIONS` in `server/db.ts`. A schema change goes both into `schema.sql` and into a new migration.
 - `qid` is the Wikidata id; `wiki_link` maps it to article titles per language, so links don't depend on the language. `qid` NULL with `qid_checked` = 1 means no item exists.
 
 ## Export (`data/`)
 - One JSON file per table, one row per line, sorted by key. Git holds the export, not the database.
-- Progress and notes are exported after every change; content only by `npm run db:export`. Run it before a commit.
+- Progress, notes and answers are exported after every change; content only by `npm run db:export`. Run it before a commit.
 - A missing database is restored from the export on server start.
 
 ## Commands (in `app/`)
 - `npm run db:export`
-- `npm run db:import` — content from the export; refuses if the database has unexported content changes. `-- --progress` replaces progress too. Stop the server first.
+- `npm run db:import` — content from the export; refuses if the database has unexported content changes. `-- --progress` replaces progress, notes and answers too. Stop the server first.
 - `npm run db:check` — missing and outdated translations, duplicate options and cards.
 - `scripts/db-import-legacy.ts` — the one-time import with reconciliation; never overwrites a database.
+- `npm run dev:demo` / `npm run demo:reset` — the demo database `app/data/demo.db` (`app.md` → Scores).
 - `DB_FILE` opens another database (it is never auto-exported); `EXPORT_DIR` changes the directory for the commands.

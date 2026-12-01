@@ -50,6 +50,27 @@ function shuffleOptions(q: TestQuestion): TestQuestion {
 export const filterLevels = <T extends TopicTest>(tests: T[], levels: TestLevel[]): T[] =>
   tests.map((t) => ({ ...t, questions: t.questions.filter((q) => levels.includes(q.level)) }));
 
+/** Drops solved questions and match cards; a slot or round left without cards is dropped too. */
+export const filterUnsolved = <T extends TopicTest>(tests: T[], solved: Set<string>): T[] =>
+  tests.map((t) => ({
+    ...t,
+    questions: t.questions.filter((q) => !solved.has(q.id)),
+    match: t.match && {
+      ...t.match,
+      rounds: t.match.rounds
+        .map((r) => ({
+          ...r,
+          slots: r.slots
+            .map((s) => {
+              const keep = s.ids.map((id, i) => [id, i] as const).filter(([id]) => !solved.has(id)).map(([, i]) => i);
+              return { ...s, answers: keep.map((i) => s.answers[i]), ids: keep.map((i) => s.ids[i]) };
+            })
+            .filter((s) => s.ids.length),
+        }))
+        .filter((r) => r.slots.length),
+    },
+  }));
+
 export function pickQuestions(tests: LoadedTest[], total: number): MixedQuestion[] {
   const take = split(tests.map((t) => t.questions.length), total);
   return shuffle(
