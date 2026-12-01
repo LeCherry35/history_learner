@@ -1,0 +1,196 @@
+{
+  "items": {
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west": {
+      "order": 1795645728681,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/ostrogothic-italy": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/visigothic-kingdom-in-spain-418-711-conversion-to-catholicis": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/vandal-africa": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/burgundians-lombard-italy": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/anglo-saxon-england-settlement-heptarchy-conversion": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-barbarian-kingdoms-of-the-west/fusion-of-roman-germanic-and-christian-traditions-barbarian": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-18T11:28:59.404Z",
+      "status": "complete",
+      "completedAt": "2026-11-25T22:28:48.995Z"
+    },
+    "03_Middle_Ages/the-frankish-kingdom-under-the-merovingians": {
+      "order": 1795645728682,
+      "notes": [],
+      "startedAt": "2026-11-24T22:21:12.270Z",
+      "status": "complete",
+      "completedAt": "2026-11-27T09:20:59.770Z"
+    },
+    "03_Middle_Ages/the-frankish-kingdom-under-the-merovingians/unification-of-gaul-baptism-of-the-frankish-king": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-24T22:21:12.270Z",
+      "status": "complete",
+      "completedAt": "2026-11-27T09:20:59.770Z"
+    },
+    "03_Middle_Ages/the-frankish-kingdom-under-the-merovingians/salic-law-division-among-heirs": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-24T22:21:12.270Z",
+      "status": "complete",
+      "completedAt": "2026-11-27T09:20:59.770Z"
+    },
+    "03_Middle_Ages/the-frankish-kingdom-under-the-merovingians/battle-of-tours-poitiers": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-24T22:21:12.270Z",
+      "status": "complete",
+      "completedAt": "2026-11-27T09:20:59.770Z"
+    },
+    "03_Middle_Ages/the-frankish-kingdom-under-the-merovingians/mayors-of-the-palace-rise-of-the-carolingians": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-24T22:21:12.270Z",
+      "status": "complete",
+      "completedAt": "2026-11-27T09:20:59.770Z"
+    },
+    "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian": {
+      "order": 1795001339337,
+      "notes": [],
+      "startedAt": "2026-11-25T11:33:06.947Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/reconquest-of-africa-and-italy-partly-spain": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-25T11:33:06.947Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/corpus-juris-civilis": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-25T11:33:06.947Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/hagia-sophia-537-san-vitale-in-ravenna": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-25T11:33:06.947Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/nika-riots-532-plague-of-justinian": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-25T11:33:06.947Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/byzantium-crisis-and-transformation": {
+      "order": 1795001339338,
+      "notes": [],
+      "startedAt": "2026-11-27T09:21:06.190Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/byzantium-crisis-and-transformation/persian-wars-heraclius-and-the-defeat-of-the-sasanians": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-27T09:21:06.190Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/byzantium-crisis-and-transformation/loss-of-syria-egypt-africa-to-the-arabs": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-27T09:21:06.190Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/byzantium-crisis-and-transformation/hellenization-of-the-state-theme-system": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-27T09:21:06.190Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/byzantium-crisis-and-transformation/sieges-of-constantinople-674-678-717-718-greek-fire": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-27T09:21:06.190Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-sasanian-empire-late-phase": {
+      "order": 1795001339339,
+      "notes": [],
+      "startedAt": "2026-11-29T13:08:47.725Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-sasanian-empire-late-phase/height-of-sasanian-power-and-court-culture": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-29T13:08:47.725Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-sasanian-empire-late-phase/last-great-war-with-byzantium": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-29T13:08:47.725Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/the-sasanian-empire-late-phase/fall-to-the-arab-conquests": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-29T13:08:47.725Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/arabia-and-the-rise-of-islam": {
+      "order": 1795001339338.5,
+      "notes": [],
+      "startedAt": "2026-11-30T23:27:51.640Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/arabia-and-the-rise-of-islam/pre-islamic-arabia-mecca-bedouin-society-poetry": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-30T23:27:51.640Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/arabia-and-the-rise-of-islam/the-prophet-muhammad-the-hijra-622-the-medina-community": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-30T23:27:51.640Z",
+      "status": "in_progress"
+    },
+    "03_Middle_Ages/arabia-and-the-rise-of-islam/the-qur-an-the-five-pillars": {
+      "order": 0,
+      "notes": [],
+      "startedAt": "2026-11-30T23:27:51.640Z",
+      "status": "in_progress"
+    }
+  }
+}

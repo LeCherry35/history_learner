@@ -1,0 +1,65 @@
+import type { DragEvent } from 'react';
+import { DRAG_TYPE } from '../api';
+import type { IndexEntry } from '../App';
+import type { ProgressState, Status } from '../types';
+import type { Group } from './Board';
+
+interface Props {
+  group: Group;
+  column: Status;
+  entry: IndexEntry;
+  progress: ProgressState;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}
+
+const dragStart = (id: string) => (e: DragEvent) => {
+  e.stopPropagation();
+  e.dataTransfer.setData(DRAG_TYPE, id);
+  e.dataTransfer.effectAllowed = 'move';
+};
+
+function NoteCount({ n }: { n: number }) {
+  return n > 0 ? <span className="note-count" title={`${n} note(s)`}>📝 {n}</span> : null;
+}
+
+/** A topic header with the topic's points that belong to this column. */
+export default function TopicGroup({ group, column, entry, progress, selectedId, onSelect }: Props) {
+  const { topic, points } = group;
+  const topicStatus = progress.items[topic.id]?.status;
+  const total = topic.children.length;
+  const done = topic.children.filter((p) => progress.items[p.id]?.status === 'complete').length;
+  // Header is "foreign" in the Complete column while the topic itself is still in progress.
+  const foreign = topicStatus !== column;
+
+  return (
+    <div data-group className="group">
+      <div
+        className={`group-head${foreign ? ' foreign' : ''}${selectedId === topic.id ? ' selected' : ''}`}
+        draggable
+        onDragStart={dragStart(topic.id)}
+        onClick={() => onSelect(topic.id)}
+      >
+        <div className="crumbs">{entry.path.slice(1).join(' › ') || entry.path.join(' › ')}</div>
+        <div className="group-title">
+          <span className="label">{topic.title}</span>
+          <NoteCount n={progress.items[topic.id]?.notes.length ?? 0} />
+          {total > 0 && <span className="counter">{done}/{total}</span>}
+        </div>
+      </div>
+      {points.map((p) => (
+        <div
+          key={p.id}
+          className={`point-card${selectedId === p.id ? ' selected' : ''}`}
+          draggable
+          onDragStart={dragStart(p.id)}
+          onClick={() => onSelect(p.id)}
+        >
+          <span className={`dot ${column}`} />
+          <span className="point-title">{p.title}</span>
+          <NoteCount n={progress.items[p.id]?.notes.length ?? 0} />
+        </div>
+      ))}
+    </div>
+  );
+}

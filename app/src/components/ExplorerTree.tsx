@@ -1,0 +1,156 @@
+import { useEffect, useMemo, useState } from 'react';
+import { DRAG_TYPE } from '../api';
+import type { ProgramNode, ProgressState } from '../types';
+
+const EXPANDED_KEY = 'learner.expanded';
+
+function loadExpanded(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+interface Props {
+  roots: ProgramNode[];
+  progress: ProgressState;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  /** Called when a board card is dropped on the tree; without it the tree is not a drop target. */
+  onDropBack?: (id: string) => void;
+  hint?: string;
+}
+
+/** Leaf items under a node (the node itself if it is a leaf). */
+function leaves(node: ProgramNode): ProgramNode[] {
+  return node.children.length ? node.children.flatMap(leaves) : [node];
+}
+
+/** Returns the set of ids to show for a search query (matches + their ancestors), or null for no filter. */
+function filterIds(roots: ProgramNode[], query: string): Set<string> | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const visible = new Set<string>();
+  const addAll = (node: ProgramNode) => {
+    visible.add(node.id);
+    node.children.forEach(addAll);
+  };
+  const walk = (node: ProgramNode): boolean => {
+    if (node.title.toLowerCase().includes(q)) {
+      addAll(node); // a matching folder shows all of its contents
+      return true;
+    }
+    const childMatch = node.children.map(walk).some(Boolean);
+    if (childMatch) visible.add(node.id);
+    return childMatch;
+  };
+  roots.forEach(walk);
+  return visible;
+}
+
+export default function ExplorerTree({ roots, progress, selectedId, onSelect, onDropBack, hint }: Props) {
+  const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
+  const [query, setQuery] = useState('');
+  const [dropActive, setDropActive] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded]));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [expanded]);
+
+  const visible = useMemo(() => filterIds(roots, query), [roots, query]);
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const statusOf = (id: string) => progress.items[id]?.status;
+
+  const renderNode = (node: ProgramNode, depth: number) => {
+    if (visible && !visible.has(node.id)) return null;
+    const isFolder = node.children.length > 0;
+    const open = visible ? true : expanded.has(node.id);
+    const status = statusOf(node.id);
+    let counter: string | null = null;
+    if (isFolder) {
+      const ls = leaves(node);
+      const done = ls.filter((l) => statusOf(l.id) === 'complete').length;
+      counter = `${done}/${ls.length}`;
+    }
+    return (
+      <div key={node.id}>
+        <div
+          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}`}
+          style={{ paddingLeft: 8 + depth * 16 }}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData(DRAG_TYPE, node.id);
+            e.dataTransfer.effectAllowed = 'move';
+          }}
+          onClick={() => {
+            onSelect(node.id);
+            if (isFolder && !visible) toggle(node.id);
+          }}
+          title={node.title}
+        >
+          <span
+            className="chevron"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isFolder) toggle(node.id);
+            }}
+          >
+            {isFolder ? (open ? '▾' : '▸') : ''}
+          </span>
+          <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
+          <span className="label">{node.title}</span>
+          {counter && <span className="counter">{counter}</span>}
+          {status && <span className={`dot ${status}`} title={status.replace('_', ' ')} />}
+        </div>
+        {isFolder && open && node.children.map((c) => renderNode(c, depth + 1))}
+      </div>
+    );
+  };
+
+  return (
+    <aside
+      className={`explorer${dropActive ? ' drop-active' : ''}`}
+      onDragOver={(e) => {
+        if (onDropBack && e.dataTransfer.types.includes(DRAG_TYPE)) {
+          e.preventDefault();
+          setDropActive(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropActive(false);
+      }}
+      onDrop={(e) => {
+        setDropActive(false);
+        const id = e.dataTransfer.getData(DRAG_TYPE);
+        if (onDropBack && id && progress.items[id]?.status) onDropBack(id);
+      }}
+    >
+      <div className="explorer-head">
+        <input
+          className="search"
+          placeholder="Filter…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button className="icon-btn" title="Collapse all" onClick={() => setExpanded(new Set())}>
+          ⊟
+        </button>
+      </div>
+      <div className="tree">{roots.map((r) => renderNode(r, 0))}</div>
+      {hint && <div className="explorer-hint">{hint}</div>}
+    </aside>
+  );
+}
