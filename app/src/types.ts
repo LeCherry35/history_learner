@@ -20,6 +20,8 @@ export interface ProgramNode {
   children: ProgramNode[];
   /** Detail lines: nested bullets of a point, or loose bullets of other nodes. */
   bullets: string[];
+  /** Prose under the heading, paragraphs separated by an empty line. */
+  intro?: string;
   /** Points only: from the `People:` nested bullet. */
   people?: Person[];
   /** Points only: from the `Works:` nested bullet. */

@@ -102,6 +102,9 @@ function parseFile(folder: string, markdown: string): ProgramNode {
       } else {
         (period ?? era).bullets.push(text);
       }
+    } else if (line.trim() && !/^-{3,}$/.test(line)) {
+      const owner = topic ?? period ?? era;
+      owner.intro = owner.intro ? `${owner.intro}\n\n${line.trim()}` : line.trim();
     }
   }
   return era;
