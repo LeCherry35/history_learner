@@ -2,6 +2,7 @@
 
 - `app.md` — Learner app: how to run it, architecture, API, data model, status rules.
 - `database.md` — SQLite storage: model, export to git, commands.
+- `translation.md` — how a topic is reviewed and translated: steps, names, text rules.
 - `limitations.md` — known limitations.
 - `facts.md` — facts for the random fact popup: two levels (basic/advanced), writing rules, file format.
 - `tests.md` — topic tests: difficulty levels (easy/medium/hard), target size, writing rules.

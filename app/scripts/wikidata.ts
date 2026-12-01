@@ -2,7 +2,7 @@
 
 const UA = 'LearnerEntities/1.0';
 export const HUMAN = 'Q5';
-const DISAMBIGUATION = 'Q4167410';
+export const DISAMBIGUATION = 'Q4167410';
 /** Items a work must not resolve to: person, year, name, family name, city. */
 export const NOT_A_WORK = new Set([HUMAN, DISAMBIGUATION, 'Q577', 'Q202444', 'Q101352', 'Q515', 'Q486972']);
 
