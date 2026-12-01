@@ -85,34 +85,39 @@
       "completedAt": "2026-11-27T09:20:59.770Z"
     },
     "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian": {
-      "order": 1795001339337,
+      "order": 1795645728680,
       "notes": [],
       "startedAt": "2026-11-25T11:33:06.947Z",
-      "status": "in_progress"
+      "status": "complete",
+      "completedAt": "2026-12-01T11:05:40.224Z"
     },
     "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/reconquest-of-africa-and-italy-partly-spain": {
       "order": 0,
       "notes": [],
       "startedAt": "2026-11-25T11:33:06.947Z",
-      "status": "in_progress"
+      "status": "complete",
+      "completedAt": "2026-12-01T11:05:40.224Z"
     },
     "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/corpus-juris-civilis": {
       "order": 0,
       "notes": [],
       "startedAt": "2026-11-25T11:33:06.947Z",
-      "status": "in_progress"
+      "status": "complete",
+      "completedAt": "2026-12-01T11:05:40.224Z"
     },
     "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/hagia-sophia-537-san-vitale-in-ravenna": {
       "order": 0,
       "notes": [],
       "startedAt": "2026-11-25T11:33:06.947Z",
-      "status": "in_progress"
+      "status": "complete",
+      "completedAt": "2026-12-01T11:05:40.224Z"
     },
     "03_Middle_Ages/the-byzantine-empire-the-age-of-justinian/nika-riots-532-plague-of-justinian": {
       "order": 0,
       "notes": [],
       "startedAt": "2026-11-25T11:33:06.947Z",
-      "status": "in_progress"
+      "status": "complete",
+      "completedAt": "2026-12-01T11:05:40.224Z"
     },
     "03_Middle_Ages/byzantium-crisis-and-transformation": {
       "order": 1795001339338,

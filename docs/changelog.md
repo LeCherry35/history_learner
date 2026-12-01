@@ -42,4 +42,4 @@
 
 ### Facts
 - A **random fact popup** appears on page load. It draws from in-progress topics and has two levels («Основы» / «Глубже»); "Ещё факт" shows another.
-- Facts exist for the first three Middle Ages topics: the barbarian kingdoms, the Merovingians and Justinian. Writing rules: `facts.md`.
+- Facts exist for 36 of 77 Middle Ages topics: periods 1 and 2 in full, and 3.1–3.8. Writing rules: `facts.md`.
