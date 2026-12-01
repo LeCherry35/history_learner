@@ -1,7 +1,8 @@
 /**
  * Review and translation of one topic in the database.
  *   topic.ts pull <topicId> <pull.json>                  everything to review, with Wikidata candidates
- *   topic.ts push <topicId> <pull.json> <answer.json> [--dry]
+ *   topic.ts push <topicId> <pull.json> <answer.json> [--dry] [--partial]
+ * --partial: items absent from the answer are left as they are (corrections in a checked topic).
  * Answer, all by id from the pull file; `src` (corrected source) is optional everywhere:
  *   nodes:     { id: { title, bullets?, intro?, src?: { title?, bullets?, intro? } } }
  *   people:    { id: { q: "Q…" | null, ru, src?: { name } } }
@@ -18,8 +19,13 @@ import { ruDate } from '../server/i18n.ts';
 import { isKind } from '../src/testMix.ts';
 import { call, DISAMBIGUATION, loadItems, NOT_A_WORK, resolveTitles, type Item } from './wikidata.ts';
 
-const [cmd, topicId, pullFile, answerFile, flag] = process.argv.slice(2);
-if (!pullFile || (cmd !== 'pull' && !(cmd === 'push' && answerFile))) throw new Error('usage: topic.ts pull <topicId> <pull.json> | push <topicId> <pull.json> <answer.json> [--dry]');
+const argv = process.argv.slice(2);
+const flags = argv.filter((a) => a.startsWith('--'));
+const unknown = flags.find((f) => f !== '--dry' && f !== '--partial');
+if (unknown) throw new Error(`unknown flag ${unknown}`);
+const [dry, partial] = [flags.includes('--dry'), flags.includes('--partial')];
+const [cmd, topicId, pullFile, answerFile] = argv.filter((a) => !a.startsWith('--'));
+if (!pullFile || (cmd !== 'pull' && !(cmd === 'push' && answerFile))) throw new Error('usage: topic.ts pull <topicId> <pull.json> | push <topicId> <pull.json> <answer.json> [--dry] [--partial]');
 const dbFile = process.env.DB_FILE ?? defaultDbFile;
 if (!fs.existsSync(dbFile)) throw new Error(`no database at ${dbFile}`);
 const db = openDb(dbFile);
@@ -132,6 +138,8 @@ async function push() {
   interface Write { s: Section; id: string; src: Row; changed: boolean; target: Row; q?: string | null; answer?: number }
   const writes: Write[] = [];
   const kept: string[] = [];
+  /** Items a partial answer leaves out; they still take part in the checks across the test. */
+  const rest: Pick<Write, 's' | 'id' | 'src' | 'target'>[] = [];
   for (const s of Object.keys(SECTIONS) as Section[]) {
     const [table, srcLang] = SECTIONS[s];
     const cols = columns(s);
@@ -147,6 +155,12 @@ async function push() {
         continue;
       }
       if (s === 'rounds' && isKind(roundKind.get(id)) && !given) continue; // title and hint come from the UI dictionary
+      if (!given && partial) {
+        const current = textRow(s, id, srcLang);
+        const translated = textRow(s, id, SECTIONS[s][2]);
+        if (translated && translated.src_rev === current.rev) rest.push({ s, id, src: old, target: view(s, translated) });
+        continue;
+      }
       // Years and other texts without Cyrillic are the same in English.
       if (!given && (s === 'items' || s === 'facts') && !CYRILLIC.test(old.text)) given = { text: old.text };
       if (!given) { errors.push(`${where}: missing`); continue; }
@@ -182,7 +196,7 @@ async function push() {
   };
   const itemRows = new Map(all('SELECT i.* FROM match_item i JOIN match_round r ON r.id = i.round_id WHERE r.topic_id = ?', topicId).map((r) => [r.id, r]));
   const seen = new Set<string>();
-  for (const w of writes) {
+  for (const w of [...rest, ...writes]) {
     if (w.s === 'questions' && Array.isArray(w.target.options)) {
       once(w.src.q, w.target.q, w.id);
       w.src.options.forEach((o: string, i: number) => once(o, w.target.options[i], w.id));
@@ -223,7 +237,7 @@ async function push() {
     return;
   }
 
-  if (flag !== '--dry') {
+  if (!dry) {
     transaction(db, () => {
       // Shared people may have been checked by a parallel push while Wikidata was being asked.
       for (const [id, rev] of Object.entries(revs())) {
@@ -264,7 +278,7 @@ async function push() {
   }
   for (const w of writes) if (w.changed) console.log(`SOURCE ${w.s} ${w.id}`);
   kept.forEach((k) => console.log(k));
-  console.log(`${flag === '--dry' ? 'valid, not written' : 'written'}: ${(Object.keys(SECTIONS) as Section[]).map((s) => `${s} ${writes.filter((w) => w.s === s).length}`).join(', ')}`);
+  console.log(`${dry ?'valid, not written' : 'written'}: ${(Object.keys(SECTIONS) as Section[]).map((s) => `${s} ${writes.filter((w) => w.s === s).length}`).join(', ')}`);
 }
 
 await (cmd === 'pull' ? pull() : push());

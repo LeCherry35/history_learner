@@ -8,6 +8,8 @@ node --no-warnings --import ./app/node_modules/tsx/dist/loader.mjs app/scripts/t
 node --no-warnings --import ./app/node_modules/tsx/dist/loader.mjs app/scripts/topic.ts push <topicId> <pull.json> <answer.json>
 ```
 
+`push … --partial` writes only the items in the answer: for corrections in a topic that is already checked.
+
 ## Steps
 1. Pull, read the whole pull file.
 2. Check the source for errors: dates, names, attributions, contradictions between facts, questions and the program. Don't add new claims (etymologies, numbers, dates) you have not looked up; soften or narrow the text instead. Fix with `src` only what you are sure is wrong; list doubts in the report instead. Keep the style; don't rewrite what is correct.
