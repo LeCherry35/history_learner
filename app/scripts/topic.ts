@@ -39,7 +39,9 @@ const SECTIONS = {
 } as const;
 type Section = keyof typeof SECTIONS;
 const JSON_COLUMNS = ['options', 'bullets'];
-const CYRILLIC = /[а-яё]/i;
+/** A city may be listed as a work (Madinat al-Zahra); only the automatic pass must avoid them. */
+const SETTLEMENT = new Set(['Q515', 'Q486972']);
+const CYRILLIC =/[а-яё]/i;
 
 const nodeIds = all("SELECT id FROM node WHERE id = ? OR parent_id = ? ORDER BY parent_id = ? , pos", topicId, topicId, topicId).map((r) => r.id as string);
 const inNodes = `(${nodeIds.map(() => '?').join(', ')})`;
@@ -206,7 +208,7 @@ async function push() {
     if (!item?.id) errors.push(`${w.s} ${w.id}: ${w.q} does not exist`);
     else if (item.id !== w.q) errors.push(`${w.s} ${w.id}: ${w.q} redirects to ${item.id}`);
     else if (item.types.includes(DISAMBIGUATION)) errors.push(`${w.s} ${w.id}: ${w.q} is a disambiguation page`);
-    else if (w.s === 'works' && item.types.some((t) => NOT_A_WORK.has(t))) errors.push(`${w.s} ${w.id}: ${w.q} (${item.en}) is not a work`);
+    else if (w.s === 'works' && item.types.some((t) => NOT_A_WORK.has(t) && !SETTLEMENT.has(t))) errors.push(`${w.s} ${w.id}: ${w.q} (${item.en}) is not a work`);
   }
   const byQ = new Map<string, string>();
   for (const w of writes) {
