@@ -23,6 +23,7 @@
   - [ ] browser check
   - [ ] remove old sources and scripts (`programm/`, `tests/`, `facts/`, `entities/`, `i18n/`, `progress.json`, `entities.ts`, `check-i18n.ts`, `db-import-legacy.ts`, file part of `server/i18n.ts`): only with the user's confirmation
 - [ ] 5. `topic.ts` on the DB; one trial topic shown to the user, then subagents: 03, 04, 02, 05, 06, 01. After each batch: compare the DB with the last export (changed sources, rows outside the topics, QIDs), `db:check`, export, commit
-  - [x] 03: 1.1, 1.2, 1.3, 1.4
-  - Open: w1206 Covenant of Umar has no QID (Q1131209 Umar's Assurance or Q17001895 Pact of Umar); 1.4 tests state as fact what its facts call tradition or disputed (Greek fire, siege of 674–678, Akathist)
+  - [x] 03: 1.1–1.7
+  - The user asked for the whole of the Middle Ages (77 topics), in batches of 3, without stopping between batches. In progress: 1.8, 1.9, 1.10
+  - Open: w1206 Covenant of Umar points to Q1131209 (Umar's Assurance, fits the date 637), but its name is an alias of Q17001895 (Pact of Umar); Kalila wa Dimna is given to Borzuya though it is the Arabic version
 - [ ] 6. Docs: new `i18n.md`, `database.md`; `index.md`, `app.md`, `facts.md`, `tests.md`, `conventions.md`, `notes.md`, `limitations.md`, `changelog.md`; remove this plan before merging
