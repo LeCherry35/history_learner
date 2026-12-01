@@ -1,6 +1,6 @@
 # Facts
 
-Short facts per topic, shown in the app's random fact popup. Content is in Russian.
+Short facts per topic, shown in the app's random fact popup. Written in Russian, translated into English (`translation.md`).
 
 ## Levels
 Every topic has two levels of facts. The app currently shows both; the popup shows the level as an animated effect in its colour (`app.md` → Progress config, `factLevels`): basic green, advanced deep blue.

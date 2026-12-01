@@ -13,7 +13,7 @@ File shape and mixing: `app.md` → Tests.
 - 3–4 visual rounds, using the fixed kinds (`KINDS` in `app/src/testMix.ts`) where they fit.
 
 ## Writing rules
-- Russian (see `conventions.md`).
+- Written in Russian, translated into English (`translation.md`).
 - 4 options, exactly one correct; distractors are of the same type as the answer (a ruler among rulers, a year among nearby years) and plausible.
 - The correct option's position varies across questions.
 - Every question has `explain`: 1–2 sentences that add context, not just repeat the answer.

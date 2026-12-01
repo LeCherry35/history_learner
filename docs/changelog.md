@@ -8,6 +8,8 @@
 - The board columns have no headers or coloured top bars.
 - The header is an overall progress bar (1500 points per topic = 100 %) filled with the level colours; the subtitle is gone.
 - Test setup option «Only not yet answered right»: skips questions and visual cards already answered right.
+- **RU/EN interface and content**: language switch, all content in SQLite (`database.md`). Reviewed and translated so far: Middle Ages 1.1–2.15 (28 topics); elsewhere the source language is shown where there is no translation. Procedure: `translation.md`.
+- 8 new "why / how" questions (q884–q891) in Middle Ages topics.
 - Schema version 2 with automatic migration of an existing database.
 
 ## 1.0 — 2026-12-01 (first version)

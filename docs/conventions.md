@@ -1,10 +1,11 @@
 # Conventions
 
 ## Language
-- Everything in the repository is in English: folder names, file names, program content, code and docs.
-- Exception: test content in `tests/` (questions, options, explanations) and facts in `facts/` are in Russian, at the user's request. Facts rules: `facts.md`.
+- Everything in the repository is in English: folder names, file names, code and docs.
+- Content is in SQLite in two languages (`database.md`): the source of the program, people and works is English, of tests and facts Russian. Translation rules: `translation.md`.
 
 ## Program files (`programm/NN_Era/program.md`)
+The files the database was imported from; the app no longer reads them. The content rules below (order, types, people and works) still apply.
 - One folder per era, numbered `01`–`06`, with one `program.md` in each.
 - Structure:
   - `# Era (dates)` followed by an intro;
@@ -35,7 +36,4 @@
   - People repeat across points on purpose. Use one canonical spelling per person everywhere (e.g. "Charles V, Holy Roman Emperor", "Leonardo da Vinci"), because topic-level dedup uses the exact name.
   - Only people of the period, not modern scholars or discoverers. Prehistoric or anonymous points may have Works only.
   - Works are things made at the time. Later works about a period are fine only in the post-1914 era, where "later" is still the same era.
-- The app parses this structure (see `app.md`). Keep the heading levels and bullet syntax intact.
-- Progress is keyed by the text of headings and points (see `app.md`):
-  - renumbering topics or changing their dates is safe;
-  - renaming a heading or rewording a point detaches its saved progress and notes.
+- Progress is keyed by node ids that never change with the text (`database.md`).

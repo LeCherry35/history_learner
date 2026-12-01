@@ -1,7 +1,7 @@
 # Learner app (`app/`)
 
 A local web app for working through the study program. It has three parts:
-- an explorer tree of `programm/`;
+- an explorer tree of the program;
 - an In Progress / Complete board;
 - notes on topics and points.
 
@@ -126,7 +126,7 @@ The levels are one colour scale for scores and for content levels. Between thres
 - They can be added or edited only while that node's own status is `in_progress`; otherwise they are read-only.
 
 ## UI
-- **Header:** the logo, the tests button and the language switch over a progress bar. Progress = total score / (number of topics × `topicMax`), clamped to 0–100 % (`overallProgress`). The filled part shows a fixed full-width scale of the level colours (`headerScale`; now pink 0 % → yellow 35 % → green 70 % → light blue 85 % → deep blue 100 %), so 5 % is pink and 75 % runs pink → yellow → green; the rest is the panel colour. The exact numbers are in the tooltip.
+- **Header:** the logo, the tests button and the language switch over a progress bar. Progress = total score / (number of topics × `topicMax`), clamped to 0–100 % (`overallProgress`). The filled part shows a fixed full-width scale of the level colours (`headerScale`; now pink 0 % → yellow 30 % → green 60 % → light blue 80 % → deep blue 100 %), so 5 % is pink and 75 % runs pink → yellow → green; the rest is the panel colour. The exact numbers are in the tooltip.
 - **Tree:** filter, expand state kept in localStorage, a `done/total` counter per folder.
   - Any node can be dragged to the board.
   - Dropping a card on the tree removes it from the board.
@@ -137,8 +137,7 @@ The levels are one colour scale for scores and for content levels. Between thres
   - People and Works sections (`PeopleWorks.tsx`) appear for topics and points only, grouped by type.
   - A point shows its own lists.
   - A topic shows the union of its points' lists:
-    - people are deduped by name;
-    - works are deduped by title + author;
+    - people and works are deduped by id;
     - `×N` marks an entry that appears in N points.
   - Score at the bottom: a topic shows its score, a point its topic's, an era or period the sum of its topics. Hidden when no topic beneath has a test or answers.
 - **Tests page** (`TestsPage.tsx`): the "📝 Tests" button at the top right of the header opens `#/tests` (clicking again closes it).
