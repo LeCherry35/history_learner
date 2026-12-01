@@ -23,8 +23,9 @@
   - [ ] browser check
   - [ ] remove old sources and scripts (`programm/`, `tests/`, `facts/`, `entities/`, `i18n/`, `progress.json`, `entities.ts`, `check-i18n.ts`, `db-import-legacy.ts`, file part of `server/i18n.ts`): only with the user's confirmation
 - [ ] 5. `topic.ts` on the DB; one trial topic shown to the user, then subagents: 03, 04, 02, 05, 06, 01. After each batch: compare the DB with the last export (changed sources, rows outside the topics, QIDs), `db:check`, export, commit
-  - [x] 03: 1.1–1.13, 2.1–2.3
-  - The user asked for the whole of the Middle Ages (77 topics), in batches of 3, without stopping between batches. In progress: 2.4, 2.5, 2.6
+  - [x] 03: 1.1–1.13, 2.1–2.6
+  - The user asked for the whole of the Middle Ages (77 topics), in batches of 3, without stopping between batches. In progress: 2.7, 2.8, 2.9
+  - Open: q559 names al-Hakim and so gives its answer away; q28 (Alfred's preface) and the number of kings in f32 are from memory; w1422 runic graffiti dated 9th c. though the Varangian Guard is of 988
   - Open: 2.1 lists the Ottonian Lothair Cross under the coronation of 800; Samanid Mausoleum is given to Ismail as author; Calendar of Córdoba dated 961 though Arib's work is of 973
   - Open: f117 (Cassiodorus' age) and f506 (Dantidurga's feast) not confirmed by a lookup; 1.11 lists works and people after 755 and Three Hundred Tang Poems (1763)
   - Open: w1206 Covenant of Umar points to Q1131209 (Umar's Assurance, fits the date 637), but its name is an alias of Q17001895 (Pact of Umar); Kalila wa Dimna is given to Borzuya though it is the Arabic version

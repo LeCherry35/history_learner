@@ -1,9 +1,12 @@
 [
 {"id":"r1","lang":"ru","title":"Даты","hint":null,"status":"draft","rev":1,"src_rev":null},
 {"id":"r10","lang":"ru","title":"Кто чем известен","hint":null,"status":"draft","rev":1,"src_rev":null},
-{"id":"r100","lang":"ru","title":"Кто кому кем приходится","hint":"Найдите, о ком идёт речь","status":"draft","rev":1,"src_rev":null},
-{"id":"r101","lang":"ru","title":"Кто чем известен","hint":"Соедините человека и то, чем он известен","status":"draft","rev":1,"src_rev":null},
-{"id":"r102","lang":"ru","title":"Кто что создал","hint":"Соедините автора и его творение","status":"draft","rev":1,"src_rev":null},
+{"id":"r100","lang":"en","title":"Who is related to whom","hint":"Find the person described","status":"checked","rev":1,"src_rev":1},
+{"id":"r100","lang":"ru","title":"Кто кому кем приходится","hint":"Найдите, о ком идёт речь","status":"checked","rev":1,"src_rev":null},
+{"id":"r101","lang":"en","title":"Who is known for what","hint":"Match the person and what they are known for","status":"checked","rev":1,"src_rev":1},
+{"id":"r101","lang":"ru","title":"Кто чем известен","hint":"Соедините человека и то, чем он известен","status":"checked","rev":1,"src_rev":null},
+{"id":"r102","lang":"en","title":"Who created what","hint":"Match the author and the work","status":"checked","rev":1,"src_rev":1},
+{"id":"r102","lang":"ru","title":"Кто что создал","hint":"Соедините автора и его творение","status":"checked","rev":1,"src_rev":null},
 {"id":"r103","lang":"ru","title":"Даты","hint":"Соедините год и событие","status":"draft","rev":1,"src_rev":null},
 {"id":"r104","lang":"ru","title":"Кто что создал","hint":"Соедините автора и его творение","status":"draft","rev":1,"src_rev":null},
 {"id":"r105","lang":"ru","title":"Кто кому кем приходится","hint":"Найдите, о ком идёт речь","status":"draft","rev":1,"src_rev":null},
@@ -112,5 +115,6 @@
 {"id":"r96","lang":"ru","title":"Династии","hint":null,"status":"draft","rev":1,"src_rev":null},
 {"id":"r97","lang":"ru","title":"Кто чем известен","hint":null,"status":"draft","rev":1,"src_rev":null},
 {"id":"r98","lang":"ru","title":"Авторы и произведения","hint":null,"status":"draft","rev":1,"src_rev":null},
-{"id":"r99","lang":"ru","title":"Даты","hint":"Соедините год и событие","status":"draft","rev":1,"src_rev":null}
+{"id":"r99","lang":"en","title":"Dates","hint":"Match the year and the event","status":"checked","rev":1,"src_rev":1},
+{"id":"r99","lang":"ru","title":"Даты","hint":"Соедините год и событие","status":"checked","rev":1,"src_rev":null}
 ]
