@@ -8,7 +8,7 @@
   - make the visual test prettier and more engaging.
 - Tests for Middle Ages 3.6 (Salians and Staufer) and Russia under the first Romanovs have levels assigned but are not topped up to 10/10/10 (`tests.md`).
 
-- Facts for Middle Ages 3.9–4.23 (41 topics) are not written yet; progress is in `plan-middle-ages-facts-temp.md`.
+- Facts for Middle Ages 3.9–4.23 (41 topics) are not written yet.
 
 - Films: review the drafts; other eras; people missing from the program and so not linked (William Wallace, Robert the Bruce, Baldwin IV, Balian of Ibelin, Hamza, Margaret Beaufort). Films about Scotland are linked to periods, since there is no topic.
 
