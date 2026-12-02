@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionIcon, CloseButton, TextInput, Tooltip } from '@mantine/core';
+import { IconCheck, IconChevronRight, IconChevronsUp, IconFileText, IconFolder, IconFolderOpen, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
-import type { ProgramNode, ProgressState } from '../types';
+import { nodeScore, pointScore, scoreTint, topicsOf, type NodeScore } from '../progress';
+import { useLang } from '../i18n';
+import type { PointStats, ProgramNode, ProgressState, Scores } from '../types';
+import ScoreDot from './ScoreDot';
 
 const EXPANDED_KEY = 'learner.expanded';
 
@@ -15,11 +20,19 @@ function loadExpanded(): Set<string> {
 interface Props {
   roots: ProgramNode[];
   progress: ProgressState;
+  /** Colour the status dots. */
+  scores: Scores;
+  /** Colour the dots of points by their accuracy. */
+  pointStats?: PointStats;
+  /** Also tint the rows by score (the main page). */
+  tinted?: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Called when a board card is dropped on the tree; without it the tree is not a drop target. */
   onDropBack?: (id: string) => void;
   hint?: string;
+  /** Topic ids already in the test (the Tests page): outlined, and their folders count them. */
+  picked?: Set<string>;
 }
 
 /** Leaf items under a node (the node itself if it is a leaf). */
@@ -49,7 +62,8 @@ function filterIds(roots: ProgramNode[], query: string): Set<string> | null {
   return visible;
 }
 
-export default function ExplorerTree({ roots, progress, selectedId, onSelect, onDropBack, hint }: Props) {
+export default function ExplorerTree({ roots, progress, scores, pointStats, tinted, selectedId, onSelect, onDropBack, hint, picked }: Props) {
+  const { t } = useLang();
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
   const [query, setQuery] = useState('');
   const [dropActive, setDropActive] = useState(false);
@@ -74,11 +88,27 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
 
   const statusOf = (id: string) => progress.items[id]?.status;
 
-  const renderNode = (node: ProgramNode, depth: number) => {
+  /** Score of a point: its own with point stats (none without tests), else its topic's; none while the topic has no answers. */
+  const pointOf = (node: ProgramNode, parent: ProgramNode, parentScore?: NodeScore): NodeScore | undefined => {
+    if (!parentScore) return undefined;
+    if (!pointStats) return parentScore;
+    const s = pointScore(node, parent, pointStats);
+    return s === undefined ? undefined : { sum: s, avg: s };
+  };
+
+  const renderNode = (node: ProgramNode, depth: number, parent?: ProgramNode, parentScore?: NodeScore) => {
     if (visible && !visible.has(node.id)) return null;
     const isFolder = node.children.length > 0;
     const open = visible ? true : expanded.has(node.id);
     const status = statusOf(node.id);
+    const isPoint = node.level === 'point';
+    // A topic is coloured by its score, an era or period by the average of its topics, a point by its own score;
+    // nodes without answers stay plain.
+    const score = isPoint && parent ? pointOf(node, parent, parentScore) : nodeScore(node, scores);
+    const scored = tinted && score ? scoreTint(score.avg) : undefined;
+    const courseTopics = isPoint || node.level === 'topic' ? 0 : topicsOf(node).filter((n) => n.course).length;
+    const isPicked = !!picked?.has(node.id);
+    const pickedIn = picked?.size && isFolder && node.level !== 'topic' ? topicsOf(node).filter((n) => picked.has(n.id)).length : 0;
     let counter: string | null = null;
     if (isFolder) {
       const ls = leaves(node);
@@ -86,10 +116,11 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
       counter = `${done}/${ls.length}`;
     }
     return (
-      <div key={node.id}>
+      // A coloured folder tints its block too, so the gaps between its rows take its colour.
+      <div key={node.id} style={isFolder && scored ? { background: scored.background } : undefined}>
         <div
-          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}`}
-          style={{ paddingLeft: 8 + depth * 16 }}
+          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}${scored ? ' scored' : ''}${node.course ? ' course' : ''}${isPicked ? ' picked' : ''}`}
+          style={{ paddingLeft: 8 + depth * 16, ...scored }}
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData(DRAG_TYPE, node.id);
@@ -102,20 +133,35 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
           title={node.title}
         >
           <span
-            className="chevron"
+            className={`chevron${open ? ' open' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               if (isFolder) toggle(node.id);
             }}
           >
-            {isFolder ? (open ? '▾' : '▸') : ''}
+            {isFolder && <IconChevronRight size={14} stroke={2} />}
           </span>
-          <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
+          <span className="icon">
+            {isFolder ? (
+              open ? <IconFolderOpen size={16} stroke={1.5} /> : <IconFolder size={16} stroke={1.5} />
+            ) : (
+              <IconFileText size={16} stroke={1.5} />
+            )}
+          </span>
+          {node.course && !isPoint && <span className="course-star" title={t.course[node.course]}><IconStarFilled size={11} /></span>}
           <span className="label">{node.title}</span>
+          {courseTopics > 0 && (
+            <span className="course-star" title={t.courseTopics(courseTopics)}><IconStarFilled size={11} />{courseTopics}</span>
+          )}
+          {scored && score && !isPoint && <span className="score-pill">{score.sum}</span>}
+          {pickedIn > 0 && (
+            <span className="picked-count" title={t.inTest}><IconCheck size={12} stroke={2.5} />{pickedIn}</span>
+          )}
           {counter && <span className="counter">{counter}</span>}
-          {status && <span className={`dot ${status}`} title={status.replace('_', ' ')} />}
+          {isPicked && <span className="picked-mark" title={t.inTest}><IconCheck size={14} stroke={2.25} /></span>}
+          {status && <ScoreDot score={score?.avg ?? 0} title={t.status[status]} />}
         </div>
-        {isFolder && open && node.children.map((c) => renderNode(c, depth + 1))}
+        {isFolder && open && node.children.map((c) => renderNode(c, depth + 1, node, score))}
       </div>
     );
   };
@@ -139,15 +185,18 @@ export default function ExplorerTree({ roots, progress, selectedId, onSelect, on
       }}
     >
       <div className="explorer-head">
-        <input
-          className="search"
-          placeholder="Filter…"
+        <TextInput
+          placeholder={t.filter}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          leftSection={<IconSearch size={14} />}
+          rightSection={query && <CloseButton size="xs" onClick={() => setQuery('')} aria-label={t.close} />}
         />
-        <button className="icon-btn" title="Collapse all" onClick={() => setExpanded(new Set())}>
-          ⊟
-        </button>
+        <Tooltip label={t.collapseAll}>
+          <ActionIcon aria-label={t.collapseAll} onClick={() => setExpanded(new Set())}>
+            <IconChevronsUp size={16} stroke={1.75} />
+          </ActionIcon>
+        </Tooltip>
       </div>
       <div className="tree">{roots.map((r) => renderNode(r, 0))}</div>
       {hint && <div className="explorer-hint">{hint}</div>}

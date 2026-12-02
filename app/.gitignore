@@ -1,3 +1,7 @@
 node_modules
 dist
 screenshots
+data/learner.db*
+data/demo.db*
+data/backup
+data/tests-new

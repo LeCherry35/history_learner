@@ -31,7 +31,7 @@ function parseEntries(text: string): { name: string; tag: string[] }[] {
     .map((s) => {
       const m = s.match(/^(.*?)\s*\(([^()]*)\)$/);
       return m
-        ? { name: m[1].trim(), tag: m[2].split(',').map((t) => t.trim()).filter(Boolean) }
+        ? { name: m[1].trim(), tag: m[2].split(/,(?!\d{3}\b)/).map((t) => t.trim()).filter(Boolean) }
         : { name: s, tag: [] };
     });
 }
@@ -80,17 +80,20 @@ function parseFile(folder: string, markdown: string): ProgramNode {
       } else if (topic && point) {
         const list = text.match(/^(People|Works):\s*(.*)$/);
         if (list?.[1] === 'People') {
-          point.people = parseEntries(list[2]).map(({ name, tag }) => ({ name, type: tag[0] ?? 'other' }));
+          point.people = parseEntries(list[2]).map(({ name, tag }) => ({ key: name, name, type: tag[0] ?? 'other' }));
         } else if (list) {
           point.works = parseEntries(list[2]).map(({ name, tag }) => {
             const rest = tag.slice(1);
-            const by = rest.find((t) => t.startsWith('by '));
-            const date = rest.filter((t) => t !== by).join(', ');
+            // The author goes last and may contain commas ("by Charles V, Holy Roman Emperor").
+            const at = rest.findIndex((t) => t.startsWith('by '));
+            const by = at < 0 ? '' : rest.slice(at).join(', ').slice(3).trim();
+            const date = (at < 0 ? rest : rest.slice(0, at)).join(', ');
             return {
+              key: by ? `${name}|${by}` : name,
               title: name,
               type: tag[0] ?? 'other',
               ...(date && { date }),
-              ...(by && { author: by.slice(3).trim() }),
+              ...(by && { authors: by.split(' & ').map((a) => ({ key: a.trim(), name: a.trim() })) }),
             };
           });
         } else {
@@ -99,6 +102,9 @@ function parseFile(folder: string, markdown: string): ProgramNode {
       } else {
         (period ?? era).bullets.push(text);
       }
+    } else if (line.trim() && !/^-{3,}$/.test(line)) {
+      const owner = topic ?? period ?? era;
+      owner.intro = owner.intro ? `${owner.intro}\n\n${line.trim()}` : line.trim();
     }
   }
   return era;

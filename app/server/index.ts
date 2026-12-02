@@ -3,24 +3,47 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { indexProgram, parseProgram } from './parseProgram.ts';
+import { defaultDbFile, loadFacts, loadFilms, loadProgram, loadStructure, loadTest, nodeTitle, openDb, testTopics } from './db.ts';
+import { exportDir, exportProgress, restoreDb } from './dump.ts';
+import { indexProgram } from './parseProgram.ts';
 import { applyStatus, normalize } from './rules.ts';
 import { Store } from './store.ts';
-import type { Status } from '../src/types.ts';
+import { loadScores, pointStats, recordAnswers, solvedItems } from './scores.ts';
+import { LANGS, type Answer, type Lang, type Status } from '../src/types.ts';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const programDir = path.resolve(appDir, '..', 'programm');
-const testsDir = path.resolve(appDir, '..', 'tests');
-const factsDir = path.resolve(appDir, '..', 'facts');
-const store = new Store(process.env.DATA_FILE ?? path.join(appDir, 'data', 'progress.json'));
-store.mutate((state) => normalize(state, indexProgram(parseProgram(programDir))));
+const dbFile = process.env.DB_FILE ?? defaultDbFile;
+if (!fs.existsSync(dbFile)) {
+  if (!fs.existsSync(path.join(exportDir, 'node.json'))) throw new Error(`no database at ${dbFile} and no export in ${exportDir}`);
+  restoreDb(dbFile);
+  console.log(`Database restored from ${exportDir}`);
+}
+const db = openDb(dbFile);
+// Only the real database is exported; a copy opened through DB_FILE must not overwrite the files in git.
+const exportUserData = () => {
+  if (process.env.DB_FILE) return;
+  try {
+    exportProgress(db);
+  } catch (e) {
+    console.error('progress is saved, but its export failed:', e);
+  }
+};
+const store = new Store(db, exportUserData);
+const programIndex = () => indexProgram(loadStructure(db));
+store.mutate((state) => normalize(state, programIndex()));
 const PORT = Number(process.env.PORT ?? 3001);
 
 const app = express();
 app.use(express.json());
 
-app.get('/api/program', (_req, res) => {
-  res.json(parseProgram(programDir));
+app.get('/api/program', (req, res) => {
+  const lang = LANGS.includes(req.query.lang as Lang) ? (req.query.lang as Lang) : 'en';
+  res.json(loadProgram(db, lang));
+});
+
+app.get('/api/films', (req, res) => {
+  const lang = LANGS.includes(req.query.lang as Lang) ? (req.query.lang as Lang) : 'en';
+  res.json(loadFilms(db, lang));
 });
 
 app.get('/api/progress', (_req, res) => {
@@ -35,7 +58,7 @@ app.put('/api/progress/:id', (req, res) => {
     return;
   }
   const order = typeof req.body?.order === 'number' ? req.body.order : undefined;
-  const index = indexProgram(parseProgram(programDir));
+  const index = programIndex();
   res.json(store.mutate((state) => applyStatus(state, index, req.params.id, status, order)));
 });
 
@@ -76,48 +99,61 @@ app.delete('/api/progress/:id/notes/:noteId', (req, res) => {
   );
 });
 
-/** Topic ids that have a test file `tests/<topicId>.json`. */
+/** Ids of topics that have a test. */
 app.get('/api/tests', (_req, res) => {
-  if (!fs.existsSync(testsDir)) {
-    res.json([]);
-    return;
-  }
-  const ids = (fs.readdirSync(testsDir, { recursive: true }) as string[])
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => f.replace(/\\/g, '/').replace(/\.json$/, ''));
-  res.json(ids);
+  res.json(testTopics(db));
 });
 
 app.get('/api/tests/:id', (req, res) => {
-  const file = path.resolve(testsDir, `${req.params.id}.json`);
-  if (!file.startsWith(testsDir + path.sep) || !fs.existsSync(file)) {
+  const test = loadTest(db, req.params.id);
+  if (!test) {
     res.status(404).json({ error: 'no test' });
     return;
   }
-  res.type('json').send(fs.readFileSync(file, 'utf8'));
+  res.json(test);
 });
 
-/** A random fact from `facts/<topicId>.json` files of topics that are in progress. */
+/** Topic id → points. */
+app.get('/api/scores', (_req, res) => {
+  res.json(loadScores(db));
+});
+
+/** Point id → answers on its questions and cards. */
+app.get('/api/points/stats', (_req, res) => {
+  res.json(pointStats(db));
+});
+
+/** Ids of questions and match cards answered right. */
+app.get('/api/answers/solved', (_req, res) => {
+  res.json(solvedItems(db));
+});
+
+/** Body { answers: [{ id, correct }] }: question or match card ids. Returns the scores. */
+app.post('/api/answers', (req, res) => {
+  const answers = req.body?.answers as Answer[];
+  if (!Array.isArray(answers) || !answers.every((a) => typeof a?.id === 'string' && typeof a?.correct === 'boolean')) {
+    res.status(400).json({ error: 'invalid answers' });
+    return;
+  }
+  const unknown = recordAnswers(db, answers);
+  if (unknown.length) {
+    res.status(400).json({ error: `unknown items: ${unknown.join(', ')}` });
+    return;
+  }
+  exportUserData();
+  res.json(loadScores(db));
+});
+
+/** A random fact of a topic that is in progress. */
 app.get('/api/facts/random', (_req, res) => {
   const items = store.get().items;
-  const pool = (fs.existsSync(factsDir)
-    ? (fs.readdirSync(factsDir, { recursive: true }) as string[])
-        .filter((f) => f.endsWith('.json'))
-        .flatMap((f) => {
-          const { title, basic = [], advanced = [] } = JSON.parse(fs.readFileSync(path.join(factsDir, f), 'utf8'));
-          const topicId = f.replace(/\\/g, '/').replace(/\.json$/, '');
-          return [
-            ...(basic as string[]).map((text) => ({ topicId, title, level: 'basic' as const, text })),
-            ...(advanced as string[]).map((text) => ({ topicId, title, level: 'advanced' as const, text })),
-          ];
-        })
-    : []
-  ).filter((fact) => items[fact.topicId]?.status === 'in_progress');
+  const pool = loadFacts(db).filter((fact) => items[fact.topicId]?.status === 'in_progress');
   if (!pool.length) {
     res.status(404).json({ error: 'no facts for in-progress topics' });
     return;
   }
-  res.json(pool[Math.floor(Math.random() * pool.length)]);
+  const fact = pool[Math.floor(Math.random() * pool.length)];
+  res.json({ ...fact, title: Object.fromEntries(LANGS.map((l) => [l, nodeTitle(db, fact.topicId, l)])) });
 });
 
 // Serve the built client in production (`npm run build && npm start`).
@@ -128,5 +164,5 @@ if (fs.existsSync(dist)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`Learner API on http://localhost:${PORT} (program: ${programDir})`);
+  console.log(`Learner API on http://localhost:${PORT} (database: ${dbFile})`);
 });

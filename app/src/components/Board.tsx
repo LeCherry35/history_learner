@@ -1,19 +1,18 @@
 import type { Index } from '../App';
-import type { ProgramNode, ProgressState, Status } from '../types';
+import type { PointStats, ProgramNode, ProgressState, Scores, Status } from '../types';
 import Column from './Column';
 
 interface Props {
   index: Index;
   progress: ProgressState;
+  scores: Scores;
+  pointStats: PointStats;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onMove: (id: string, status: Status, order: number) => void;
 }
 
-const COLUMNS: { status: Status; title: string }[] = [
-  { status: 'in_progress', title: 'In Progress' },
-  { status: 'complete', title: 'Complete' },
-];
+const COLUMNS: Status[] = ['in_progress', 'complete'];
 
 export interface Group {
   topic: ProgramNode;
@@ -37,17 +36,18 @@ function groupsFor(status: Status, index: Index, progress: ProgressState): Group
   return groups.sort((a, b) => progress.items[a.topic.id].order - progress.items[b.topic.id].order);
 }
 
-export default function Board({ index, progress, selectedId, onSelect, onMove }: Props) {
+export default function Board({ index, progress, scores, pointStats, selectedId, onSelect, onMove }: Props) {
   return (
     <section className="board">
-      {COLUMNS.map(({ status, title }) => (
+      {COLUMNS.map((status) => (
         <Column
           key={status}
           status={status}
-          title={title}
           groups={groupsFor(status, index, progress)}
           index={index}
           progress={progress}
+          scores={scores}
+          pointStats={pointStats}
           selectedId={selectedId}
           onSelect={onSelect}
           onDrop={(id, order) => onMove(id, status, order)}

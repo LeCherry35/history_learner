@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, SegmentedControl } from '@mantine/core';
+import { IconChecklist } from '@tabler/icons-react';
 import { api } from './api';
-import type { ProgramNode, ProgressState, Status } from './types';
+import { useLang } from './i18n';
+import { LANGS, type Answer, type Lang, type Film, type ProgramNode, type PointStats, type ProgressState, type Scores, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
 import TestsPage from './components/TestsPage';
 import FactPopup from './components/FactPopup';
+import { overallProgress, progressBackground } from './progress';
 
 export interface IndexEntry {
   node: ProgramNode;
@@ -39,11 +43,15 @@ const TESTS_HASH = '#/tests';
 const onTestsPage = () => location.hash === TESTS_HASH;
 
 export default function App() {
+  const { lang, t, setLang } = useLang();
   const [program, setProgram] = useState<ProgramNode[]>([]);
+  const [films, setFilms] = useState<Map<string, Film>>(new Map());
   const [progress, setProgress] = useState<ProgressState>({ items: {} });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testIds, setTestIds] = useState<Set<string>>(new Set());
+  const [scores, setScores] = useState<Scores>({});
+  const [pointStats, setPointStats] = useState<PointStats>({});
   const [testsOpen, setTestsOpen] = useState(onTestsPage);
 
   useEffect(() => {
@@ -58,10 +66,11 @@ export default function App() {
 
   const reload = useCallback(async () => {
     try {
-      const [p, s, t] = await Promise.all([api.program(), api.progress(), api.tests()]);
-      setProgram(p);
+      const [s, ids, sc, ps] = await Promise.all([api.progress(), api.tests(), api.scores(), api.pointStats()]);
       setProgress(s);
-      setTestIds(new Set(t));
+      setTestIds(new Set(ids));
+      setScores(sc);
+      setPointStats(ps);
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -72,7 +81,25 @@ export default function App() {
     reload();
   }, [reload]);
 
+  // On a language change the old tree stays until the new one arrives, so nothing unmounts.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([api.program(lang), api.films(lang)]).then(
+      ([p, f]) => {
+        if (!alive) return;
+        setProgram(p);
+        setFilms(new Map(f.map((x) => [x.id, x])));
+      },
+      (e) => alive && setError(String(e)),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
+
   const index = useMemo(() => buildIndex(program), [program]);
+
+  const overall = useMemo(() => overallProgress(program, scores), [program, scores]);
 
   const run = async (call: () => Promise<ProgressState>) => {
     try {
@@ -85,6 +112,17 @@ export default function App() {
 
   const move = (id: string, status: Status | null, order?: number) => run(() => api.move(id, status, order));
 
+  const answer = (answers: Answer[]) => {
+    if (!answers.length) return;
+    api
+      .answer(answers)
+      .then(async (sc) => {
+        setScores(sc);
+        setPointStats(await api.pointStats());
+      })
+      .catch((e) => setError(String(e)));
+  };
+
   /** Removing a point from the board removes its whole topic (a point can't be "not started" alone). */
   const removeFromBoard = (id: string) => {
     const level = index.get(id)?.node.level;
@@ -95,39 +133,57 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="topbar" style={{ background: progressBackground(overall.pct) }} title={t.progressTitle(overall)}>
         <span className="logo">Learner</span>
-        <span className="muted">World History Program</span>
         {error && (
-          <span className="error" onClick={() => setError(null)} title="Dismiss">
-            {error}
+          <span className="error" onClick={() => setError(null)} title={t.dismiss}>
+            {t.requestFailed(error)}
           </span>
         )}
-        <button className={`tests-btn${testsOpen ? ' active' : ''}`} onClick={() => openTests(!testsOpen)}>
-          📝 Tests
-        </button>
+        <div className="topbar-actions">
+          <Button
+            variant={testsOpen ? 'filled' : 'default'}
+            leftSection={<IconChecklist size={16} stroke={1.75} />}
+            onClick={() => openTests(!testsOpen)}
+          >
+            {t.tests}
+          </Button>
+          <SegmentedControl
+            aria-label={t.language}
+            title={t.language}
+            value={lang}
+            onChange={(l) => setLang(l as Lang)}
+            data={LANGS.map((l) => ({ value: l, label: l.toUpperCase() }))}
+          />
+        </div>
       </header>
       <FactPopup />
       {testsOpen ? (
-        <TestsPage program={program} progress={progress} testIds={testIds} />
+        <TestsPage program={program} index={index} progress={progress} scores={scores} pointStats={pointStats} testIds={testIds} onAnswer={answer} />
       ) : (
       <div className="main">
         <ExplorerTree
           roots={program}
           progress={progress}
+          scores={scores}
+          pointStats={pointStats}
+          tinted
           selectedId={selectedId}
           onSelect={setSelectedId}
           onDropBack={removeFromBoard}
         />
-        <Board index={index} progress={progress} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
+        <Board index={index} progress={progress} scores={scores} pointStats={pointStats} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
         {selected && (
           <NotesPanel
             key={selected.node.id}
             entry={selected}
             progress={progress}
+            scores={scores}
+            pointStats={pointStats}
+            testIds={testIds}
+            films={films}
             onSelect={setSelectedId}
             onClose={() => setSelectedId(null)}
-            onMove={(status) => (status ? move(selected.node.id, status, Date.now()) : removeFromBoard(selected.node.id))}
             onAdd={(text) => run(() => api.addNote(selected.node.id, text))}
             onEdit={(noteId, text) => run(() => api.editNote(selected.node.id, noteId, text))}
             onDelete={(noteId) => run(() => api.deleteNote(selected.node.id, noteId))}

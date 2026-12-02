@@ -1,10 +1,25 @@
 # Conventions
 
 ## Language
-- Everything in the repository is in English: folder names, file names, program content, code and docs.
-- Exception: test content in `tests/` (questions, options, explanations) and facts in `facts/` are in Russian, at the user's request. Facts rules: `facts.md`.
+- Everything in the repository is in English: folder names, file names, code and docs.
+- Content is in SQLite in two languages (`database.md`): the source of the program, people and works is English, of tests, facts and films Russian. Translation rules: `translation.md`.
+
+## UI
+- Controls (buttons, inputs, checkboxes, segmented toggles, badges, modals, close buttons) are Mantine components (`@mantine/core`), styled by the theme in `app/src/theme.ts`. Don't style raw `<button>`/`<input>`.
+- Custom widgets (tree, board, match test) are our own markup in `app/src/styles.css`, using only the tokens at its top (built from Mantine CSS variables), so both themes stay consistent.
+- Palette: only the progress level colours (pink, yellow, green, light blue, deep blue; `progress/config.ts`) and red; everything else neutral (graphite controls).
+  - Success (right answers) is the top level, deep blue; errors and danger are red.
+  - Test difficulty: easy yellow, medium green, hard light blue.
+  - No coloured edges or stripes; the course is marked only by a neutral ★.
+- Icons: Tabler (`@tabler/icons-react`), no emoji or arrow characters in the UI or in i18n strings; an icon goes into the component (`leftSection`, etc.).
+- Font: Inter (`@fontsource-variable/inter`), served locally. The colour scheme follows the system.
+
+## Course
+- The course is a selection of whole topics in program order. A topic belongs to one level, the one it enters the course at (`COURSE_LEVELS`); now only `basic`: 107 of 329 topics.
+- `basic` holds the main line of every era, the main regions of the world and a little culture. Everything else is left for deeper levels.
 
 ## Program files (`programm/NN_Era/program.md`)
+The files the database was imported from; the app no longer reads them. The content rules below (order, types, people and works) still apply.
 - One folder per era, numbered `01`–`06`, with one `program.md` in each.
 - Structure:
   - `# Era (dates)` followed by an intro;
@@ -35,7 +50,4 @@
   - People repeat across points on purpose. Use one canonical spelling per person everywhere (e.g. "Charles V, Holy Roman Emperor", "Leonardo da Vinci"), because topic-level dedup uses the exact name.
   - Only people of the period, not modern scholars or discoverers. Prehistoric or anonymous points may have Works only.
   - Works are things made at the time. Later works about a period are fine only in the post-1914 era, where "later" is still the same era.
-- The app parses this structure (see `app.md`). Keep the heading levels and bullet syntax intact.
-- Progress is keyed by the text of headings and points (see `app.md`):
-  - renumbering topics or changing their dates is safe;
-  - renaming a heading or rewording a point detaches its saved progress and notes.
+- Progress is keyed by node ids that never change with the text (`database.md`).

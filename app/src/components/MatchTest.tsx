@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
-import type { MatchRound } from '../types';
-import { shuffle } from '../testMix';
+import { ActionIcon, Button } from '@mantine/core';
+import { IconArrowLeft, IconArrowRight, IconCheck, IconFlag, IconRefresh, IconStar, IconStarFilled, IconX } from '@tabler/icons-react';
+import type { Answer, MatchRound, TestLevel } from '../types';
+import { trText, useLang } from '../i18n';
+import { isKind, shuffle } from '../testMix';
 import { useWikiThumbs } from '../wikiThumbs';
+import { levelPalette } from '../progress';
 
 interface Props {
   rounds: MatchRound[];
   /** Card or slot text → English Wikipedia page title. */
   wiki: Record<string, string>;
   onBack: () => void;
+  /** Gets the placed cards of a round when it is checked; cards left in the pool are not sent. */
+  onAnswer: (answers: Answer[]) => void;
 }
 
 const CARD_TYPE = 'application/x-learner-card';
@@ -23,7 +29,7 @@ interface RoundState {
 }
 
 function newRound(r: MatchRound): RoundState {
-  const cards = shuffle(r.slots.flatMap((s) => s.answers));
+  const cards = shuffle([...r.slots.flatMap((s) => s.answers), ...(r.decoys ?? [])]);
   return { cards, place: Object.fromEntries(cards.map((c) => [c, POOL])), checked: false };
 }
 
@@ -32,23 +38,38 @@ const correctCount = (r: MatchRound, s: RoundState) =>
 const totalOf = (r: MatchRound) => r.slots.reduce((n, s) => n + s.answers.length, 0);
 const starsFor = (score: number, total: number) => (score === total ? 3 : score / total >= 0.7 ? 2 : 1);
 
+/** `n` filled stars, then empty ones up to `of`. */
+function Stars({ n, of = n, size }: { n: number; of?: number; size: number }) {
+  return (
+    <span className="stars">
+      {Array.from({ length: of }, (_, i) => (i < n ? <IconStarFilled key={i} size={size} /> : <IconStar key={i} size={size} />))}
+    </span>
+  );
+}
+
+/** Difficulty of a slot: a dot in its colour (`--easy`/`--medium`/`--hard`). */
+function LevelDot({ level }: { level: TestLevel }) {
+  const { t } = useLang();
+  return <span className="dot level-dot" style={{ background: `var(--${level})` }} title={t.level[level]} />;
+}
+
 function Avatar({ text, src, size }: { text: string; src?: string | null; size: number }) {
   const style: CSSProperties = { width: size, height: size };
   if (src) return <img className="match-avatar" src={src} alt="" style={style} draggable={false} />;
-  const hue = [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
   const initials = text.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join('') || text[0];
   return (
-    <span className="match-avatar initials" style={{ ...style, background: `hsl(${hue} 55% 45%)`, fontSize: size * 0.38 }}>
+    <span className="match-avatar initials" style={{ ...style, fontSize: size * 0.38 }}>
       {initials}
     </span>
   );
 }
 
 function Confetti() {
+  const palette = levelPalette();
   const bits = useMemo(
     () => Array.from({ length: 60 }, (_, i) => ({
       left: `${Math.random() * 100}%`,
-      background: `hsl(${(i * 37) % 360} 85% 55%)`,
+      background: palette[i % palette.length],
       animationDelay: `${Math.random() * 0.4}s`,
       animationDuration: `${1.4 + Math.random() * 1.2}s`,
       transform: `rotate(${Math.random() * 360}deg)`,
@@ -62,7 +83,8 @@ function Confetti() {
   );
 }
 
-export default function MatchTest({ rounds, wiki, onBack }: Props) {
+export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
+  const { lang, t } = useLang();
   const [states, setStates] = useState<RoundState[]>(() => rounds.map(newRound));
   const [idx, setIdx] = useState(0);
   const [over, setOver] = useState<number | null>(null);
@@ -71,12 +93,14 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const [party, setParty] = useState(0);
 
   const thumbs = useWikiThumbs(Object.values(wiki));
+  const titleOf = (r: MatchRound) => (isKind(r.kind) ? t.kinds[r.kind].title : trText(r.tr, lang, r.title));
+  const hintOf = (r: MatchRound) => (isKind(r.kind) ? t.kinds[r.kind].hint : r.hint && trText(r.tr, lang, r.hint));
   const pic = (text: string) => (wiki[text] ? thumbs[wiki[text]] : null);
 
   useEffect(() => {
     if (!party) return;
-    const t = setTimeout(() => setParty(0), 3000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setParty(0), 3000);
+    return () => clearTimeout(timer);
   }, [party]);
 
   if (rounds.length === 0) return null;
@@ -84,7 +108,9 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const finished = idx >= rounds.length;
   const round = rounds[Math.min(idx, rounds.length - 1)];
   const st = states[Math.min(idx, rounds.length - 1)];
+  const tr = (text: string) => trText(round.tr, lang, text);
   const total = totalOf(round);
+  /** Placed cards, noise cards included: a noise card in a box is a wrong answer. */
   const placedCount = st.cards.filter((c) => st.place[c] !== POOL).length;
 
   const update = (fn: (s: RoundState) => RoundState) =>
@@ -124,6 +150,11 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
   const check = () => {
     update((s) => ({ ...s, checked: true }));
     if (correctCount(round, st) === total) setParty((p) => p + 1);
+    onAnswer(
+      round.slots.flatMap((slot, i) => slot.answers.flatMap((card, k) =>
+        st.place[card] === POOL ? [] : [{ id: slot.ids[k], correct: st.place[card] === i }],
+      )),
+    );
   };
 
   const renderCard = (card: string, slot: number) => {
@@ -142,35 +173,39 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         onDragEnd={() => setDragging(null)}
         onAnimationEnd={() => setPopped((p) => (p === card ? null : p))}
         onClick={() => slot !== POOL && moveCard(card, POOL)}
-        title={slot !== POOL && !st.checked ? 'Click to return' : undefined}
+        title={slot !== POOL && !st.checked ? t.clickToReturn : undefined}
       >
-        <Avatar text={card} src={pic(card)} size={44} />
-        <span>{card}</span>
-        {state === 'right' && <span className="mark">✓</span>}
-        {state === 'wrong' && <span className="mark">✗</span>}
+        <Avatar text={tr(card)} src={pic(card)} size={44} />
+        <span>{tr(card)}</span>
+        {state === 'right' && <span className="mark"><IconCheck size={16} stroke={2.5} /></span>}
+        {state === 'wrong' && <span className="mark"><IconX size={16} stroke={2.5} /></span>}
       </div>
     );
   };
 
   const head = (
     <div className="test-head">
-      <button className="ghost" onClick={onBack}>← Back</button>
-      <h2>Connections</h2>
+      <Button variant="subtle" color="gray" leftSection={<IconArrowLeft size={14} />} onClick={onBack}>{t.back}</Button>
+      <h2>{t.connections}</h2>
       <div className="match-steps">
         {rounds.map((r, i) => {
           const s = states[i];
           return (
-            <button
+            <Button
               key={i}
-              className={`match-step ${i === idx ? 'active' : ''} ${s.checked ? 'done' : ''}`}
+              miw={34}
+              px={8}
+              variant={i === idx ? 'filled' : 'default'}
               onClick={() => setIdx(i)}
-              title={r.title}
+              title={titleOf(r)}
             >
-              {s.checked ? '★'.repeat(starsFor(correctCount(r, s), totalOf(r))) : i + 1}
-            </button>
+              {s.checked ? <Stars n={starsFor(correctCount(r, s), totalOf(r))} size={11} /> : i + 1}
+            </Button>
           );
         })}
-        <button className={`match-step ${finished ? 'active' : ''}`} onClick={() => setIdx(rounds.length)} title="Results">🏁</button>
+        <ActionIcon size={30} variant={finished ? 'filled' : 'default'} color="dark" onClick={() => setIdx(rounds.length)} title={t.results} aria-label={t.results}>
+          <IconFlag size={15} />
+        </ActionIcon>
       </div>
     </div>
   );
@@ -183,16 +218,18 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         {head}
         <div className="match-final">
           <div className="match-final-score">{sum} / {max}</div>
-          <div className="match-final-stars">{'★'.repeat(starsFor(sum, max))}{'☆'.repeat(3 - starsFor(sum, max))}</div>
+          <div className="match-final-stars"><Stars n={starsFor(sum, max)} of={3} size={32} /></div>
           <ul>
             {rounds.map((r, i) => (
               <li key={i}>
-                <span>{r.title}</span>
-                <span>{states[i].checked ? `${correctCount(r, states[i])} / ${totalOf(r)}` : 'not checked'}</span>
+                <span>{titleOf(r)}</span>
+                <span>{states[i].checked ? `${correctCount(r, states[i])} / ${totalOf(r)}` : t.notChecked}</span>
               </li>
             ))}
           </ul>
-          <button onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>Play again</button>
+          <Button size="sm" leftSection={<IconRefresh size={14} />} onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>
+            {t.playAgain}
+          </Button>
         </div>
       </div>
     );
@@ -214,11 +251,11 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         {inSlot.map((c) => renderCard(c, i))}
         {missing.map((a) => (
           <div key={a} className="match-card ghost-card">
-            <Avatar text={a} src={pic(a)} size={44} />
-            <span>{a}</span>
+            <Avatar text={tr(a)} src={pic(a)} size={44} />
+            <span>{tr(a)}</span>
           </div>
         ))}
-        {inSlot.length === 0 && missing.length === 0 && <span className="match-drop-hint">drop here</span>}
+        {inSlot.length === 0 && missing.length === 0 && <span className="match-drop-hint">{t.dropHere}</span>}
       </>
     );
   };
@@ -228,13 +265,13 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
       {party > 0 && <Confetti key={party} />}
       {head}
       <div className="match-title">
-        <h3>{round.title}</h3>
-        {round.hint && <span className="muted">{round.hint}</span>}
+        <h3>{titleOf(round)}</h3>
+        {hintOf(round) && <span className="muted">{hintOf(round)}</span>}
       </div>
       <div className="match-progress"><div style={{ width: `${(placedCount / total) * 100}%` }} /></div>
 
       <div className={`match-pool ${over === POOL ? 'over' : ''}`} {...dropProps(POOL)}>
-        {pool.length ? pool.map((c) => renderCard(c, POOL)) : <span className="muted">All cards placed 🎉</span>}
+        {pool.length ? pool.map((c) => renderCard(c, POOL)) : <span className="muted">{t.allPlaced}</span>}
       </div>
 
       {timeline ? (
@@ -254,7 +291,11 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
                   '--mark-col': `${pos * 2 + 1} / span 2`,
                 } as CSSProperties}
               >
-                <div className="tl-mark"><span className="tl-year">{round.slots[i].label}</span></div>
+                <div className="tl-mark">
+                  <span className="tl-year">
+                    <LevelDot level={round.slots[i].level} /> {tr(round.slots[i].label)}
+                  </span>
+                </div>
                 <div className={`tl-box ${over === i ? 'over' : ''}`} {...dropProps(i)}>{slotBody(i)}</div>
               </div>
             );
@@ -267,8 +308,9 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
             return (
               <div key={i} className={`match-slot ${over === i ? 'over' : ''}`} {...dropProps(i)}>
                 <div className="match-slot-head">
-                  {bg ? <img src={bg} alt="" draggable={false} /> : <Avatar text={slot.label} size={36} />}
-                  <span>{slot.label}</span>
+                  {bg ? <img src={bg} alt="" draggable={false} /> : <Avatar text={tr(slot.label)} size={36} />}
+                  <span>{tr(slot.label)}</span>
+                  <LevelDot level={slot.level} />
                   <span className="match-cap">
                     {st.cards.filter((c) => st.place[c] === i).length}/{slot.answers.length}
                   </span>
@@ -284,15 +326,23 @@ export default function MatchTest({ rounds, wiki, onBack }: Props) {
         {st.checked ? (
           <>
             <span className="test-score">
-              {score} / {total} {'★'.repeat(starsFor(score, total))}
+              {score} / {total} <Stars n={starsFor(score, total)} size={16} />
             </span>
-            <button className="ghost" onClick={() => update(() => newRound(round))}>Retry round</button>
-            <button onClick={() => setIdx(idx + 1)}>{idx + 1 < rounds.length ? 'Next round →' : 'Results 🏁'}</button>
+            <Button size="sm" variant="default" leftSection={<IconRefresh size={14} />} onClick={() => update(() => newRound(round))}>
+              {t.retryRound}
+            </Button>
+            <Button
+              size="sm"
+              rightSection={idx + 1 < rounds.length ? <IconArrowRight size={14} /> : <IconFlag size={14} />}
+              onClick={() => setIdx(idx + 1)}
+            >
+              {idx + 1 < rounds.length ? t.nextRound : t.toResults}
+            </Button>
           </>
         ) : (
           <>
-            <span className="muted">Placed {placedCount} / {total}</span>
-            <button onClick={check} disabled={placedCount === 0}>Check</button>
+            <span className="muted">{t.placed(placedCount, total)}</span>
+            <Button size="sm" onClick={check} disabled={placedCount === 0}>{t.check}</Button>
           </>
         )}
       </div>
