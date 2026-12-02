@@ -46,9 +46,16 @@ function shuffleOptions(q: TestQuestion): TestQuestion {
   return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
 }
 
-/** Keeps only questions of the given levels; visual rounds are not levelled. */
+/** Keeps only questions and match slots of the given levels; a round left without slots is dropped. */
 export const filterLevels = <T extends TopicTest>(tests: T[], levels: TestLevel[]): T[] =>
-  tests.map((t) => ({ ...t, questions: t.questions.filter((q) => levels.includes(q.level)) }));
+  tests.map((t) => ({
+    ...t,
+    questions: t.questions.filter((q) => levels.includes(q.level)),
+    match: t.match && {
+      ...t.match,
+      rounds: t.match.rounds.map((r) => ({ ...r, slots: r.slots.filter((s) => levels.includes(s.level)) })).filter((r) => r.slots.length),
+    },
+  }));
 
 /** Drops solved questions and match cards; a slot or round left without cards is dropped too. */
 export const filterUnsolved = <T extends TopicTest>(tests: T[], solved: Set<string>): T[] =>

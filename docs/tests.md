@@ -1,22 +1,36 @@
 # Tests: levels and writing rules
 
-File shape and mixing: `app.md` → Tests.
+Data and mixing: `app.md` → Tests.
 
-## Levels (per question, `level` field)
+## Question levels (`level` field)
 - **easy** — the core: main events, key rulers, capitals, famous works. What someone who read the topic once should know.
 - **medium** — dates, causes and consequences, secondary figures, works and their authors, terms.
 - **hard** — specific details, lesser figures, links to other topics, interpretation ("why", "what changed"); distractors are close.
-- Visual (match) rounds have no level and are not filtered.
+- **Course topics** (`conventions.md` → Course): medium and hard questions added for the course check understanding only: "why", "how", "what made … possible", "what changed", comparisons and long-term consequences. Not a bare date or name.
+
+## Visual rounds: slot levels
+Every slot (box) has its own level, so one mixed round can hold slots of different levels; the level checkboxes filter slots as they filter questions.
+- **easy** — the best-known and most important dates, people and events of the topic.
+- **medium** — less known but key ones.
+- **hard** — deeper: secondary figures, exact dates, details.
 
 ## Target size
-- 10 easy + 10 medium + 10 hard questions per topic.
-- 3–4 visual rounds, using the fixed kinds (`KINDS` in `app/src/testMix.ts`) where they fit.
+- Course topics: 20 easy + 5 medium + 5 hard. Topics that already had 10/10/10 keep them and get +10 easy, +5 medium and +5 hard understanding questions (20/15/15).
+- Other topics: 10 easy + 10 medium + 10 hard.
+- Visual: 2–4 rounds of the fixed kinds (`KINDS` in `app/src/testMix.ts`) that fit; 6–9 slots each, spread over the levels (about 3 easy, 3 medium, 2–3 hard).
+
+## How to add (one topic at a time)
+Strictly one topic at a time, never several composed in memory: if the context ends, at most one topic is lost.
+1. Read the topic: its points, people and works, existing questions and rounds (`scripts/topic.ts pull`).
+2. Write the new questions and rounds into the topic's file on disk at once: `app/data/tests-new/<slug>.json` (git-ignored; format in the header of `scripts/tests-add.ts`).
+3. Check it: `npx tsx scripts/tests-add.ts <topicId> <file> --dry`; fix, then run it without `--dry`.
+4. `npm run db:check`, `npm run db:export`; tick the topic in the plan, then move to the next one.
 
 ## Writing rules
 - Written in Russian, translated into English (`translation.md`).
 - 4 options, exactly one correct; distractors are of the same type as the answer (a ruler among rulers, a year among nearby years) and plausible.
 - The correct option's position varies across questions.
 - Every question has `explain`: 1–2 sentences that add context, not just repeat the answer.
-- Facts follow the topic's points in `programm/<era>/program.md`; nothing contradicting them, no disputed claims stated as fact.
+- Facts follow the topic's points; nothing contradicting them, no disputed claims stated as fact.
 - No duplicate questions within a topic; one question checks one fact.
 - Card texts are unique within a round. A `dates` slot label is a year (or year range); `wiki` maps cards/slots to English Wikipedia titles.

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionIcon, CloseButton, TextInput, Tooltip } from '@mantine/core';
+import { IconChevronRight, IconChevronsUp, IconFileText, IconFolder, IconFolderOpen, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
 import { nodeScore, scoreTint, topicsOf, type NodeScore } from '../progress';
 import { useLang } from '../i18n';
@@ -117,18 +119,26 @@ export default function ExplorerTree({ roots, progress, scores, tinted, selected
           title={node.title}
         >
           <span
-            className="chevron"
+            className={`chevron${open ? ' open' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               if (isFolder) toggle(node.id);
             }}
           >
-            {isFolder ? (open ? '▾' : '▸') : ''}
+            {isFolder && <IconChevronRight size={14} stroke={2} />}
           </span>
-          <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
-          {node.course && !isPoint && <span className="course-star" title={t.course[node.course]}>★</span>}
+          <span className="icon">
+            {isFolder ? (
+              open ? <IconFolderOpen size={16} stroke={1.5} /> : <IconFolder size={16} stroke={1.5} />
+            ) : (
+              <IconFileText size={16} stroke={1.5} />
+            )}
+          </span>
+          {node.course && !isPoint && <span className="course-star" title={t.course[node.course]}><IconStarFilled size={11} /></span>}
           <span className="label">{node.title}</span>
-          {courseTopics > 0 && <span className="course-star" title={t.courseTopics(courseTopics)}>★ {courseTopics}</span>}
+          {courseTopics > 0 && (
+            <span className="course-star" title={t.courseTopics(courseTopics)}><IconStarFilled size={11} />{courseTopics}</span>
+          )}
           {scored && score && !isPoint && <span className="score-pill">{score.sum}</span>}
           {counter && <span className="counter">{counter}</span>}
           {status && <ScoreDot score={score?.avg ?? 0} title={t.status[status]} />}
@@ -157,15 +167,18 @@ export default function ExplorerTree({ roots, progress, scores, tinted, selected
       }}
     >
       <div className="explorer-head">
-        <input
-          className="search"
+        <TextInput
           placeholder={t.filter}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          leftSection={<IconSearch size={14} />}
+          rightSection={query && <CloseButton size="xs" onClick={() => setQuery('')} aria-label={t.close} />}
         />
-        <button className="icon-btn" title={t.collapseAll} onClick={() => setExpanded(new Set())}>
-          ⊟
-        </button>
+        <Tooltip label={t.collapseAll}>
+          <ActionIcon aria-label={t.collapseAll} onClick={() => setExpanded(new Set())}>
+            <IconChevronsUp size={16} stroke={1.75} />
+          </ActionIcon>
+        </Tooltip>
       </div>
       <div className="tree">{roots.map((r) => renderNode(r, 0))}</div>
       {hint && <div className="explorer-hint">{hint}</div>}

@@ -11,7 +11,7 @@ export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
 /** Language the content of a table is written in; the other languages are translations of it. */
 export const SOURCE = { program: 'en', content: 'ru' } as const satisfies Record<string, Lang>;
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 /** Upgrades of an existing database: version → SQL that brings it there from the previous one. */
 const MIGRATIONS: Record<number, string> = {
   2: `CREATE TABLE answer (
@@ -108,6 +108,8 @@ const MIGRATIONS: Record<number, string> = {
     topic_id TEXT PRIMARY KEY REFERENCES node(id),
     level    TEXT NOT NULL
   ) STRICT;`,
+  5: `ALTER TABLE match_item ADD COLUMN level TEXT CHECK (level IN ('easy', 'medium', 'hard'));
+  UPDATE match_item SET level = 'medium' WHERE slot_id IS NULL;`,
 };
 
 export function openDb(file: string): DatabaseSync {
@@ -368,7 +370,7 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
             .filter((s) => s.round_id === x.id && !s.slot_id)
             .map((s) => {
               const cards = items.filter((c) => c.slot_id === s.id);
-              return { label: i(s.id), answers: cards.map((c) => i(c.id)), ids: cards.map((c) => c.id) };
+              return { label: i(s.id), level: (s.level ?? 'medium') as TestLevel, answers: cards.map((c) => i(c.id)), ids: cards.map((c) => c.id) };
             }),
         })),
         ...(Object.keys(wiki).length && { wiki }),

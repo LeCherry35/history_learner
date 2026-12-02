@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { ActionIcon, Button, Tooltip } from '@mantine/core';
+import { IconCheck, IconPlus, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
 import type { Index } from '../App';
 import type { ProgramNode, Scores } from '../types';
@@ -29,10 +31,19 @@ export default function TestPickColumn({ title, topics, index, scores, testIds, 
   return (
     <div className="test-pick">
       <div className="test-pick-head">
-        <span className="test-pick-title">{title}</span>
-        <button className="ghost small" disabled={!addable.length} onClick={() => onAdd(addable)} title={t.addAllHint}>
-          {t.addAll}
-        </button>
+        <span className="test-pick-title eyebrow">{title}</span>
+        <Tooltip label={t.addAllHint}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="gray"
+            leftSection={<IconPlus size={12} />}
+            disabled={!addable.length}
+            onClick={() => onAdd(addable)}
+          >
+            {t.addAll}
+          </Button>
+        </Tooltip>
         {actions}
       </div>
       <div className="test-pick-list">
@@ -57,15 +68,17 @@ export default function TestPickColumn({ title, topics, index, scores, testIds, 
             >
               <div className="crumbs">{path.slice(1).join(' › ') || path.join(' › ')}</div>
               <div className="test-pick-line">
-                {n.course && <span className="course-star" title={t.course[n.course]}>★</span>}
+                {n.course && <span className="course-star" title={t.course[n.course]}><IconStarFilled size={11} /></span>}
                 <span className="label">{n.title}</span>
                 {score && <span className="score-pill">{score.sum}</span>}
                 {!hasTest ? (
                   <span className="muted small">{t.noTest}</span>
                 ) : isPicked ? (
-                  <span className="picked-mark" title={t.inTest}>✓</span>
+                  <span className="picked-mark" title={t.inTest}><IconCheck size={14} stroke={2.25} /></span>
                 ) : (
-                  <button className="icon-btn" title={t.add} onClick={() => onAdd([n.id])}>＋</button>
+                  <ActionIcon size="sm" color={tint ? 'dark' : 'gray'} title={t.add} aria-label={t.add} onClick={() => onAdd([n.id])}>
+                    <IconPlus size={14} />
+                  </ActionIcon>
                 )}
               </div>
             </div>

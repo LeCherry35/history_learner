@@ -39,8 +39,8 @@ function Section({ title, entries }: { title: string; entries: Entry[] }) {
   if (entries.length === 0) return null;
   return (
     <section>
-      <h3>
-        {title} <span className="muted">({entries.length})</span>
+      <h3 className="eyebrow">
+        {title} <span className="muted">{entries.length}</span>
       </h3>
       {groupByType(entries).map(([type, items]) => (
         <div key={type} className="type-group">

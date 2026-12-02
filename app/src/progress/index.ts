@@ -1,6 +1,6 @@
 /** Progress colours and calculations; every place that shows progress uses these, with settings from `config.ts`. */
 import type { CSSProperties } from 'react';
-import type { ProgramNode, RandomFact, Scores } from '../types';
+import type { ProgramNode, Scores } from '../types';
 import { PROGRESS, type Oklch } from './config';
 
 export { PROGRESS } from './config';
@@ -29,10 +29,21 @@ export function scoreStyle(score: number): CSSProperties {
 
 /** Soft, opaque tint for the explorer tree (opaque, so nested folder blocks don't stack up); text keeps the theme colour. */
 export function scoreTint(score: number): CSSProperties {
-  return { background: `color-mix(in oklch, ${levelColor(score)} ${PROGRESS.treeTint}%, var(--tree-bg))`, color: 'var(--text)' };
+  return { background: `color-mix(in oklch, ${levelColor(score)} ${PROGRESS.treeTint}%, var(--tree-bg))`, color: 'var(--tint-text)' };
 }
 
-export const factColor = (level: RandomFact['level']) => levelColor(PROGRESS.factLevels[level]);
+/** Badge style of a test difficulty. */
+export const difficultyStyle = (level: keyof typeof PROGRESS.difficulty) => scoreStyle(PROGRESS.difficulty[level]);
+
+/** Colours of the 5 levels above the start, for confetti and the like. */
+export const levelPalette = () => PROGRESS.levels.slice(1).map((l) => levelColor(l.score));
+
+/** Palette CSS variables (`--success`, `--star`, `--easy`/`--medium`/`--hard`), set on the root in `main.tsx`. */
+export function levelVars(): Record<string, string> {
+  const vars: Record<string, string> = { '--success': levelColor(PROGRESS.success), '--star': levelColor(PROGRESS.stars) };
+  for (const [k, s] of Object.entries(PROGRESS.difficulty)) vars[`--${k}`] = levelColor(s);
+  return vars;
+}
 
 /** Header background: the full-width level scale, covered with the panel colour after `pct` percent. */
 export const progressBackground = (pct: number) =>
@@ -60,11 +71,15 @@ export function nodeScore(node: ProgramNode, scores: Scores): NodeScore | undefi
 export const colorScore = (node: ProgramNode, parent: ProgramNode | null, scores: Scores) =>
   nodeScore(node.level === 'point' && parent ? parent : node, scores)?.avg ?? 0;
 
-/** Overall progress: the total score over all topics × `topicMax`, clamped to 0–100 %. */
+/** Score of a fully learned topic for the header: the second-to-last level threshold (light blue). */
+export const topicMax = () => PROGRESS.levels[PROGRESS.levels.length - 2].score;
+
+/** Overall progress over the course topics only: each topic counts 0…`topicMax()`, 100 % = course topics × `topicMax()`. */
 export function overallProgress(roots: ProgramNode[], scores: Scores) {
-  const topics = roots.flatMap(topicsOf).length;
-  const points = Object.values(scores).reduce((a, b) => a + b, 0);
-  const max = topics * PROGRESS.topicMax;
+  const topics = roots.flatMap(topicsOf).filter((t) => t.course);
+  const cap = topicMax();
+  const points = topics.reduce((n, t) => n + Math.min(cap, Math.max(0, scores[t.id] ?? 0)), 0);
+  const max = topics.length * cap;
   const pct = max ? Math.min(100, Math.max(0, (points / max) * 100)) : 0;
   return { pct, points, max };
 }

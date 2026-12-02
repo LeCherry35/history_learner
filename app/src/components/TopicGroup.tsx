@@ -1,4 +1,5 @@
 import type { DragEvent } from 'react';
+import { IconNotes, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
 import type { IndexEntry } from '../App';
 import type { ProgressState, Scores, Status } from '../types';
@@ -25,7 +26,7 @@ const dragStart = (id: string) => (e: DragEvent) => {
 
 function NoteCount({ n }: { n: number }) {
   const { t } = useLang();
-  return n > 0 ? <span className="note-count" title={t.noteCount(n)}>📝 {n}</span> : null;
+  return n > 0 ? <span className="note-count" title={t.noteCount(n)}><IconNotes size={13} stroke={1.75} />{n}</span> : null;
 }
 
 /** A topic header with the topic's points that belong to this column. */
@@ -50,7 +51,7 @@ export default function TopicGroup({ group, column, entry, progress, scores, sel
       >
         <div className="crumbs">{entry.path.slice(1).join(' › ') || entry.path.join(' › ')}</div>
         <div className="group-title">
-          {topic.course && <span className="course-star" title={t.course[topic.course]}>★</span>}
+          {topic.course && <span className="course-star" title={t.course[topic.course]}><IconStarFilled size={11} /></span>}
           <span className="label">{topic.title}</span>
           <NoteCount n={progress.items[topic.id]?.notes.length ?? 0} />
           {total > 0 && <span className="counter">{done}/{total}</span>}

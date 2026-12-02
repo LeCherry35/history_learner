@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
-import type { Answer, MatchRound } from '../types';
+import { ActionIcon, Button } from '@mantine/core';
+import { IconArrowLeft, IconArrowRight, IconCheck, IconFlag, IconRefresh, IconStar, IconStarFilled, IconX } from '@tabler/icons-react';
+import type { Answer, MatchRound, TestLevel } from '../types';
 import { trText, useLang } from '../i18n';
 import { isKind, shuffle } from '../testMix';
 import { useWikiThumbs } from '../wikiThumbs';
+import { levelPalette } from '../progress';
 
 interface Props {
   rounds: MatchRound[];
@@ -35,23 +38,38 @@ const correctCount = (r: MatchRound, s: RoundState) =>
 const totalOf = (r: MatchRound) => r.slots.reduce((n, s) => n + s.answers.length, 0);
 const starsFor = (score: number, total: number) => (score === total ? 3 : score / total >= 0.7 ? 2 : 1);
 
+/** `n` filled stars, then empty ones up to `of`. */
+function Stars({ n, of = n, size }: { n: number; of?: number; size: number }) {
+  return (
+    <span className="stars">
+      {Array.from({ length: of }, (_, i) => (i < n ? <IconStarFilled key={i} size={size} /> : <IconStar key={i} size={size} />))}
+    </span>
+  );
+}
+
+/** Difficulty of a slot: a dot in its colour (`--easy`/`--medium`/`--hard`). */
+function LevelDot({ level }: { level: TestLevel }) {
+  const { t } = useLang();
+  return <span className="dot level-dot" style={{ background: `var(--${level})` }} title={t.level[level]} />;
+}
+
 function Avatar({ text, src, size }: { text: string; src?: string | null; size: number }) {
   const style: CSSProperties = { width: size, height: size };
   if (src) return <img className="match-avatar" src={src} alt="" style={style} draggable={false} />;
-  const hue = [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
   const initials = text.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join('') || text[0];
   return (
-    <span className="match-avatar initials" style={{ ...style, background: `hsl(${hue} 55% 45%)`, fontSize: size * 0.38 }}>
+    <span className="match-avatar initials" style={{ ...style, fontSize: size * 0.38 }}>
       {initials}
     </span>
   );
 }
 
 function Confetti() {
+  const palette = levelPalette();
   const bits = useMemo(
     () => Array.from({ length: 60 }, (_, i) => ({
       left: `${Math.random() * 100}%`,
-      background: `hsl(${(i * 37) % 360} 85% 55%)`,
+      background: palette[i % palette.length],
       animationDelay: `${Math.random() * 0.4}s`,
       animationDuration: `${1.4 + Math.random() * 1.2}s`,
       transform: `rotate(${Math.random() * 360}deg)`,
@@ -158,31 +176,35 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
       >
         <Avatar text={tr(card)} src={pic(card)} size={44} />
         <span>{tr(card)}</span>
-        {state === 'right' && <span className="mark">✓</span>}
-        {state === 'wrong' && <span className="mark">✗</span>}
+        {state === 'right' && <span className="mark"><IconCheck size={16} stroke={2.5} /></span>}
+        {state === 'wrong' && <span className="mark"><IconX size={16} stroke={2.5} /></span>}
       </div>
     );
   };
 
   const head = (
     <div className="test-head">
-      <button className="ghost" onClick={onBack}>{t.back}</button>
+      <Button variant="subtle" color="gray" leftSection={<IconArrowLeft size={14} />} onClick={onBack}>{t.back}</Button>
       <h2>{t.connections}</h2>
       <div className="match-steps">
         {rounds.map((r, i) => {
           const s = states[i];
           return (
-            <button
+            <Button
               key={i}
-              className={`match-step ${i === idx ? 'active' : ''} ${s.checked ? 'done' : ''}`}
+              miw={34}
+              px={8}
+              variant={i === idx ? 'filled' : 'default'}
               onClick={() => setIdx(i)}
               title={titleOf(r)}
             >
-              {s.checked ? '★'.repeat(starsFor(correctCount(r, s), totalOf(r))) : i + 1}
-            </button>
+              {s.checked ? <Stars n={starsFor(correctCount(r, s), totalOf(r))} size={11} /> : i + 1}
+            </Button>
           );
         })}
-        <button className={`match-step ${finished ? 'active' : ''}`} onClick={() => setIdx(rounds.length)} title={t.results}>🏁</button>
+        <ActionIcon size={30} variant={finished ? 'filled' : 'default'} color="dark" onClick={() => setIdx(rounds.length)} title={t.results} aria-label={t.results}>
+          <IconFlag size={15} />
+        </ActionIcon>
       </div>
     </div>
   );
@@ -195,7 +217,7 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
         {head}
         <div className="match-final">
           <div className="match-final-score">{sum} / {max}</div>
-          <div className="match-final-stars">{'★'.repeat(starsFor(sum, max))}{'☆'.repeat(3 - starsFor(sum, max))}</div>
+          <div className="match-final-stars"><Stars n={starsFor(sum, max)} of={3} size={32} /></div>
           <ul>
             {rounds.map((r, i) => (
               <li key={i}>
@@ -204,7 +226,9 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
               </li>
             ))}
           </ul>
-          <button onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>{t.playAgain}</button>
+          <Button size="sm" leftSection={<IconRefresh size={14} />} onClick={() => { setStates(rounds.map(newRound)); setIdx(0); }}>
+            {t.playAgain}
+          </Button>
         </div>
       </div>
     );
@@ -266,7 +290,11 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
                   '--mark-col': `${pos * 2 + 1} / span 2`,
                 } as CSSProperties}
               >
-                <div className="tl-mark"><span className="tl-year">{tr(round.slots[i].label)}</span></div>
+                <div className="tl-mark">
+                  <span className="tl-year">
+                    <LevelDot level={round.slots[i].level} /> {tr(round.slots[i].label)}
+                  </span>
+                </div>
                 <div className={`tl-box ${over === i ? 'over' : ''}`} {...dropProps(i)}>{slotBody(i)}</div>
               </div>
             );
@@ -281,6 +309,7 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
                 <div className="match-slot-head">
                   {bg ? <img src={bg} alt="" draggable={false} /> : <Avatar text={tr(slot.label)} size={36} />}
                   <span>{tr(slot.label)}</span>
+                  <LevelDot level={slot.level} />
                   <span className="match-cap">
                     {st.cards.filter((c) => st.place[c] === i).length}/{slot.answers.length}
                   </span>
@@ -296,15 +325,23 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
         {st.checked ? (
           <>
             <span className="test-score">
-              {score} / {total} {'★'.repeat(starsFor(score, total))}
+              {score} / {total} <Stars n={starsFor(score, total)} size={16} />
             </span>
-            <button className="ghost" onClick={() => update(() => newRound(round))}>{t.retryRound}</button>
-            <button onClick={() => setIdx(idx + 1)}>{idx + 1 < rounds.length ? t.nextRound : t.toResults}</button>
+            <Button size="sm" variant="default" leftSection={<IconRefresh size={14} />} onClick={() => update(() => newRound(round))}>
+              {t.retryRound}
+            </Button>
+            <Button
+              size="sm"
+              rightSection={idx + 1 < rounds.length ? <IconArrowRight size={14} /> : <IconFlag size={14} />}
+              onClick={() => setIdx(idx + 1)}
+            >
+              {idx + 1 < rounds.length ? t.nextRound : t.toResults}
+            </Button>
           </>
         ) : (
           <>
             <span className="muted">{t.placed(placedCount, total)}</span>
-            <button onClick={check} disabled={placedCount === 0}>{t.check}</button>
+            <Button size="sm" onClick={check} disabled={placedCount === 0}>{t.check}</Button>
           </>
         )}
       </div>

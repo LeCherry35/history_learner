@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, SegmentedControl } from '@mantine/core';
+import { IconChecklist } from '@tabler/icons-react';
 import { api } from './api';
 import { useLang } from './i18n';
-import { LANGS, type Answer, type Film, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
+import { LANGS, type Answer, type Lang, type Film, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
@@ -129,15 +131,21 @@ export default function App() {
             {t.requestFailed(error)}
           </span>
         )}
-        <button className={`tests-btn${testsOpen ? ' active' : ''}`} onClick={() => openTests(!testsOpen)}>
-          📝 {t.tests}
-        </button>
-        <div className="seg lang-switch" role="group" aria-label={t.language} title={t.language}>
-          {LANGS.map((l) => (
-            <button key={l} className={l === lang ? '' : 'ghost'} aria-pressed={l === lang} onClick={() => setLang(l)}>
-              {l.toUpperCase()}
-            </button>
-          ))}
+        <div className="topbar-actions">
+          <Button
+            variant={testsOpen ? 'filled' : 'default'}
+            leftSection={<IconChecklist size={16} stroke={1.75} />}
+            onClick={() => openTests(!testsOpen)}
+          >
+            {t.tests}
+          </Button>
+          <SegmentedControl
+            aria-label={t.language}
+            title={t.language}
+            value={lang}
+            onChange={(l) => setLang(l as Lang)}
+            data={LANGS.map((l) => ({ value: l, label: l.toUpperCase() }))}
+          />
         </div>
       </header>
       <FactPopup />

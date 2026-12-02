@@ -98,7 +98,7 @@ export interface MatchRound {
   title: string;
   hint?: string;
   /** A box; its capacity is the number of answers. Cards are all answers of the round. */
-  slots: { label: string; answers: string[]; /** Card ids, parallel to `answers`. */ ids: string[] }[];
+  slots: { label: string; level: TestLevel; answers: string[]; /** Card ids, parallel to `answers`. */ ids: string[] }[];
   tr?: TopicTest['tr'];
 }
 

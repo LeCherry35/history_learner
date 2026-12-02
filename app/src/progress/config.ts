@@ -23,8 +23,6 @@ export const PROGRESS = {
   ],
   /** Colour of a score below 0. */
   negative: [0.88, 0.01, 260],
-  /** Points of a topic that count as fully learned (100 %). */
-  topicMax: 1500,
   /** Header progress bar: percent of the bar → score whose level colour is there. */
   headerScale: [
     [0, 10],
@@ -35,14 +33,19 @@ export const PROGRESS = {
   ],
   /** Share of the level colour in the explorer tree rows, %; the rest is the tree background. */
   treeTint: 75,
-  /** Fact level → score whose level colour it takes. */
-  factLevels: { basic: 100, advanced: 500 },
+  /** Success (right answers, right cards): the top level's colour. Errors are red. */
+  success: 500,
+  /** Test difficulty → score whose level colour it takes. */
+  difficulty: { easy: 50, medium: 100, hard: 250 },
+  /** Stars of the match test. */
+  stars: 50,
 } as const satisfies {
   points: { right: Record<string, number>; wrong: number };
   levels: readonly { score: number; color: Oklch }[];
   negative: Oklch;
-  topicMax: number;
   headerScale: readonly (readonly [percent: number, score: number])[];
   treeTint: number;
-  factLevels: Record<string, number>;
+  success: number;
+  difficulty: Record<string, number>;
+  stars: number;
 };

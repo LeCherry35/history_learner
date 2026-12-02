@@ -12,7 +12,7 @@ A local web app for working through the study program. It has three parts:
 - The `DB_FILE` env var overrides the database path, e.g. for tests.
 
 ## Architecture
-- **Client:** React + TypeScript (Vite), in `app/src`.
+- **Client:** React + TypeScript (Vite), in `app/src`. UI: Mantine controls with the theme in `src/theme.ts`, custom widgets in `src/styles.css`, Tabler icons, Inter font (`conventions.md` → UI).
 - **Server:** Express, run with tsx, in `app/server`.
 - **Storage:** SQLite, see `database.md`. The file paths and shapes below describe the former files; the API shapes are unchanged.
 - **Program loading:** read from the database on every request. Edits show up after a page reload.
@@ -63,7 +63,7 @@ A local web app for working through the study program. It has three parts:
 - Optional self-check test per topic. The path mirrors the topic id, e.g. `tests/03_Middle_Ages/the-barbarian-kingdoms-of-the-west.json`.
 - Shape: `{ title, questions: [{ id, level, q, options[], answer (index of correct option), explain? }] }`.
   - `level` is per question: `easy` | `medium` | `hard`. Definitions, target size and writing rules: `tests.md`.
-- Optional `match` — the drag-and-drop connections test: `{ rounds: [{ kind?, title, hint?, slots: [{ label, answers[], ids[] }] }], wiki? }`; `ids` are the cards' ids, parallel to `answers`.
+- Optional `match` — the drag-and-drop connections test: `{ rounds: [{ kind?, title, hint?, slots: [{ label, level, answers[], ids[] }] }], wiki? }`; `ids` are the cards' ids, parallel to `answers`; `level` is the slot's difficulty (`tests.md` → slot levels), shown as a dot in its difficulty colour next to the slot label or the year.
   - `kind` groups rounds across topics. The set is fixed (`KINDS` in `src/testMix.ts`); each kind has one meaning of slot → card, and its title/hint come from `KINDS`, not from the file:
     - `dates`: year → event; shown as a timeline: years in order on a line, without slot pictures;
     - `kinship`: relation description → person;
@@ -75,8 +75,9 @@ A local web app for working through the study program. It has three parts:
   - A slot is a box; its capacity is `answers.length`. The round's cards are all its answers, shuffled; card texts must be unique within a round.
   - `wiki` maps a card or slot text to an English Wikipedia page title. Pictures are fetched in the browser (`src/wikiThumbs.ts`): one `api.php?prop=pageimages` request per 50 titles, because per-title REST calls hit 429. Results are cached in localStorage; on failure cards show coloured initials.
 - Read on every request, like the program. Answers are saved for scoring (below).
+- New questions and rounds are added with `scripts/tests-add.ts` (`tests.md` → How to add).
 - **Mixing** (`src/testMix.ts`), done in the client from the chosen topics' tests:
-  - Questions are first filtered by the chosen levels (`filterLevels`); visual rounds are not.
+  - Questions and match slots are first filtered by the chosen levels (`filterLevels`); a round left without slots is dropped, so one mixed round may hold slots of several levels.
   - Questions: the requested total is split equally between topics; the remainder goes to random topics, and a topic's shortfall goes to topics with spare questions. Options and order are shuffled.
   - Visual rounds: rounds are grouped by `kind`; groups spanning more topics are taken first (random tie-break). Each group becomes one round of up to 8 slots and 16 cards, with slots split equally between its topics. A slot whose label or answer already is in the round is skipped, so cards stay unique. `wiki` maps are merged.
 
@@ -88,7 +89,7 @@ A local web app for working through the study program. It has three parts:
 - An item scores until it is first answered right: each wrong answer before that is −2, the first right one gives the points; later answers are ignored.
 - Sent when judged: «Instant» — on pick; «Check at end» — on Check, the answered questions not yet sent; a match round — on its Check (Retry round sends again).
 - Scores are per topic; questions are not linked to points yet (`notes.md`).
-- Main-page tree colours topic rows that have answers by score (era and period rows by the average over all their topics, untouched ones as 0; their pill shows the sum; point rows take their topic's colour, without a pill, until points get their own scores) and shows the score in a pill (`ExplorerTree.tsx`, prop `tinted`; colours: Progress config below). Untouched topics stay plain. A coloured folder tints its whole block, so the gaps between its rows take its colour. In the light theme the explorer uses a soft blue-grey (`--tree-bg`) instead of white. The tree uses soft tints: `treeTint` % of the level colour mixed into `--tree-bg` (`scoreTint`); text keeps the theme colour. Rows are not tinted on the tests page.
+- Main-page tree colours topic rows that have answers by score (era and period rows by the average over all their topics, untouched ones as 0; their pill shows the sum; point rows take their topic's colour, without a pill, until points get their own scores) and shows the score in a pill (`ExplorerTree.tsx`, prop `tinted`; colours: Progress config below). Untouched topics stay plain. A coloured folder tints its whole block, so the gaps between its rows take its colour. The explorer's background is `--tree-bg` (the page background). The tree uses tints: `treeTint` % of the level colour mixed into `--tree-bg` (`scoreTint`); the tints are light in both themes, so their text is dark (`--tint-text`). Rows are not tinted on the tests page.
 - Progress dots (`ScoreDot.tsx`) replace the status dots everywhere — tree (nodes with a status, also on the tests page), board point cards, the side panel's list of points / contents: the level colour of `colorScore` (a point takes its topic's score, a folder the average of its topics, no answers = level 0).
 - Demo of the scale: `npm run dev:demo` runs the app on `app/data/demo.db` (git-ignored, never exported): a copy of the real database plus one answer `demo-N` per topic without answers, from −20 to 1000 (`server/demoDb.ts`). Built on first start; `npm run demo:reset` rebuilds it from the current real database. Stop `npm run dev` first: both use ports 3001 and 5173.
 
@@ -96,14 +97,13 @@ A local web app for working through the study program. It has three parts:
 - **All progress settings are in one object, `PROGRESS` in `src/progress/config.ts`** (plain data, read by the client and by `server/scores.ts`):
   - `points` — points for a right answer per level and for a wrong one;
   - `levels` — score thresholds and their OKLCH colours (ascending), `negative` — colour below 0;
-  - `topicMax` — points of a topic that count as 100 % (header);
   - `headerScale` — header bar percent → score whose colour is there;
   - `treeTint` — share of the level colour in tree rows, %;
-  - `factLevels` — fact level → score whose colour it takes.
-- **All progress colours and calculations are in `src/progress/index.ts`:** `levelColor`, `scoreStyle`, `scoreTint`, `factColor`, `progressBackground`, `topicsOf`, `nodeScore` (`sum` / `avg` of a node's topics), `colorScore` (score that colours a node), `overallProgress`. Dots: `components/ScoreDot.tsx`.
+  - `success`, `difficulty`, `stars` — score whose colour marks right answers (top level), each test difficulty, and match stars. `levelVars()` turns them into the CSS variables `--success`, `--easy`/`--medium`/`--hard`, `--star`, set on the root in `main.tsx`.
+- **All progress colours and calculations are in `src/progress/index.ts`:** `levelColor`, `scoreStyle`, `scoreTint`, `progressBackground`, `topicMax` (second-to-last level threshold, now 250), `topicsOf`, `nodeScore` (`sum` / `avg` of a node's topics), `colorScore` (score that colours a node), `overallProgress`. Dots: `components/ScoreDot.tsx`.
 - Rule: anything that shows progress takes its colours, thresholds and numbers only from `progress/`, with no constants of its own.
 
-The levels are one colour scale for scores and for content levels. Between thresholds colours are interpolated in OKLCH (hue on the shorter arc); the colour deepens with the level. Current values:
+The levels are one colour scale for scores. Between thresholds colours are interpolated in OKLCH (hue on the shorter arc); the colour deepens with the level. Current values:
 
 | Stop | Colour | Used by |
 |---|---|---|
@@ -111,11 +111,10 @@ The levels are one colour scale for scores and for content levels. Between thres
 | 0 | pale pink | scores |
 | 10 | pink | scores |
 | 50 | yellow | scores |
-| 100 | green | scores; facts `basic` («Основы») |
+| 100 | green | scores |
 | 250 | light blue | scores |
-| 500+ | deep blue | scores; facts `advanced` («Глубже») |
+| 500+ | deep blue | scores |
 
-- Fact levels map to stops in `PROGRESS.factLevels`. More fact levels are planned; each one takes a stop from this table.
 
 ## Facts (`facts/<topicId>.json`)
 - Optional set of facts per topic; the path mirrors the topic id, like tests.
@@ -127,15 +126,15 @@ The levels are one colour scale for scores and for content levels. Between thres
 - They can be added or edited only while that node's own status is `in_progress`; otherwise they are read-only.
 
 ## UI
-- **Header:** the logo, the tests button and the language switch over a progress bar. Progress = total score / (number of topics × `topicMax`), clamped to 0–100 % (`overallProgress`). The filled part shows a fixed full-width scale of the level colours (`headerScale`; now pink 0 % → yellow 30 % → green 60 % → light blue 80 % → deep blue 100 %), so 5 % is pink and 75 % runs pink → yellow → green; the rest is the panel colour. The exact numbers are in the tooltip.
+- **Header:** the logo, the tests button and the language switch over a progress bar. Progress counts only course topics (`overallProgress`): each adds its score clamped to 0…`topicMax()` (the second-to-last level, now 250, light blue; more doesn't count), and 100 % = course topics × `topicMax()`. The filled part shows a fixed full-width scale of the level colours (`headerScale`; now pink 0 % → yellow 30 % → green 60 % → light blue 80 % → deep blue 100 %), so 5 % is pink and 75 % runs pink → yellow → green; the rest is the panel colour. The exact numbers are in the tooltip.
 - **Tree:** filter, expand state kept in localStorage, a `done/total` counter per folder.
   - Any node can be dragged to the board.
   - Dropping a card on the tree removes it from the board.
-- **Course marks** (violet, `--course`; independent of the progress colours): ★ and a stripe on course topics in the tree and the board, a stripe on their points, ★ with the number of course topics on eras and periods, a «Basic course» badge in the side panel. The server sets `course` on a course topic and its points (`conventions.md` → Course).
+- **Course marks** (neutral grey, no colour): ★ by the title of course topics in the tree, the board and the test columns, ★ with the number of course topics on eras and periods. The server sets `course` on a course topic and its points (`conventions.md` → Course).
 - **Board:** two columns without headers, in progress on the left and complete on the right; each shows topic groups — a topic header followed by a separate card for each of its points that has that column's status.
   - A topic with some completed points appears in both columns. Its header is dimmed in Complete until the topic itself is complete.
   - Drag a header to move the whole topic; drag a card to move one point.
-- **Side panel:** status badge (status changes only by drag and drop), the node's points or children, details, and notes.
+- **Side panel:** a point's «Topic» link, the node's points or children, details, and notes (no status or course badge; status changes only by drag and drop).
   - People and Works sections (`PeopleWorks.tsx`) appear for topics and points only, grouped by type.
   - A point shows its own lists.
   - A topic shows the union of its points' lists:
@@ -143,12 +142,12 @@ The levels are one colour scale for scores and for content levels. Between thres
     - `×N` marks an entry that appears in N points.
   - Films above the score (`Films.tsx`): films of the node, its people and works: four sorts, the first 5 with «Show all»; hidden when there are none (`films.md` → Side panel).
   - Score at the bottom: a topic shows its score, a point its topic's, an era or period the sum of its topics. Hidden when no topic beneath has a test or answers.
-- **Tests page** (`TestsPage.tsx`): the "📝 Tests" button at the top right of the header opens `#/tests` (clicking again closes it).
-  - Setup: on the left, the program tree with only topics that have tests (no points), tinted by score. Next to it, the column of in-progress topics (`TestPickColumn.tsx`, board order). Each row shows its path, ★ and a violet stripe for a course topic, and its score colour and points. Its «✓ Complete» button opens a second column with the complete topics; the open state is remembered. A column row is dragged or added with «+»; «+ All» adds every topic of the column that has a test. Topics without a test are faded and cannot be added; added ones show ✓. On the right are the chosen topics (initially empty, ★ for course topics). Drop a topic, period or era anywhere on this panel to add its test topics; ✕ removes one; each row shows easy/medium/hard question counts. Tick the levels (Easy / Medium / Hard checkboxes, all by default; none leaves 0 questions, so only visual rounds), optionally tick «Only not yet answered right» (drops solved questions and match cards; a slot or round left empty is dropped; right answers in this session count at once, so Retry skips them), set the number of questions and of visual rounds (clamped to the max available) and press Start. The setup is kept in localStorage.
-  - Then the quiz block, then the visual block; a block with 0 items is skipped. "← Setup" returns to the setup.
-- **Quiz** (`TestPage.tsx`): each question shows its level badge and topic. Retry picks a new set with the same settings. "Next: Connections →" appears after Check when there are visual rounds.
+- **Tests page** (`TestsPage.tsx`): the "Tests" button at the top right of the header opens `#/tests` (clicking again closes it).
+  - Setup: on the left, the program tree with only topics that have tests (no points), tinted by score. Next to it, the column of in-progress topics (`TestPickColumn.tsx`, board order). Each row shows its path, ★ for a course topic, and its score colour and points. Its «Complete» button opens a second column with the complete topics; the open state is remembered. A column row is dragged or added with «+»; «All» adds every topic of the column that has a test. Topics without a test are faded and cannot be added; added ones show ✓. On the right are the chosen topics (initially empty, ★ for course topics). Drop a topic, period or era anywhere on this panel to add its test topics; ✕ removes one; each row shows easy/medium/hard question counts. Tick the levels (Easy / Medium / Hard checkboxes, all by default; none leaves 0 questions, so only visual rounds), optionally tick «Only not yet answered right» (drops solved questions and match cards; a slot or round left empty is dropped; right answers in this session count at once, so Retry skips them), set the number of questions and of visual rounds (clamped to the max available) and press Start. The setup is kept in localStorage.
+  - Then the quiz block, then the visual block; a block with 0 items is skipped. "Setup" returns to the setup.
+- **Quiz** (`TestPage.tsx`): each question shows its level badge (`LevelBadge`, in the difficulty colour: easy yellow, medium green, hard light blue; `PROGRESS.difficulty`) and topic. Retry picks a new set with the same settings. "Next: Connections →" appears after Check when there are visual rounds.
   - Modes (toggle in the quiz header, kept in the setup): «Check at end» — answers are judged on Check; «Instant» — a question is judged and locked as soon as it's answered. Switching mid-quiz never unlocks a judged question.
   - A judged question gets a coloured border and a verdict badge: ✓ Correct, ✗ Wrong or — Not answered (unanswered ones only after Check); the right option is highlighted and the explanation is shown.
   - After Check: the score and the ✓ / ✗ / — counts.
-- **Match test** (`MatchTest.tsx`): takes the mixed rounds. One round at a time, step buttons on top (stars once checked, 🏁 for results). Drag cards from the pool into boxes (HTML5 DnD); dropping into a full box returns its last card to the pool; clicking a placed card returns it. Check marks cards ✓/✗ and shows the missing answers faded; a perfect round fires confetti. Stars: 3 = 100%, 2 = ≥70%, 1 otherwise.
-- **Fact popup** (`FactPopup.tsx`): on every page load shows a random fact in a modal, without a level badge. At rest the modal is plain; on hover the level shows as an animated effect in its colour (`factColor`; `--lvl`), one of `aurora`, `ring`, `shimmer`, `glow` picked at random per fact (`EFFECTS`, `.fx-*` in `styles.css`; pure CSS, still with reduced motion). A click on the modal (not on its buttons) switches to another random effect and plays it for 2 s even without hover (`fx-on`). "Ещё факт" loads another; Esc, backdrop click or "Закрыть" close it. No in-progress topic with facts, or an error, means no popup.
+- **Match test** (`MatchTest.tsx`): takes the mixed rounds. One round at a time, step buttons on top (stars once checked, a flag for results). Drag cards from the pool into boxes (HTML5 DnD); dropping into a full box returns its last card to the pool; clicking a placed card returns it. Check marks cards ✓/✗ and shows the missing answers faded; a perfect round fires confetti. Stars: 3 = 100%, 2 = ≥70%, 1 otherwise.
+- **Fact popup** (`FactPopup.tsx`): on every page load shows a random fact in a plain Mantine modal (compound `Modal.Root`), without a level badge or effects. "Another fact" loads another; Esc, backdrop click or "Close" close it. No in-progress topic with facts, or an error, means no popup.

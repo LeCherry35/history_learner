@@ -142,7 +142,8 @@ CREATE TABLE match_item (
   round_id TEXT NOT NULL REFERENCES match_round(id) ON DELETE CASCADE,
   slot_id  TEXT REFERENCES match_item(id) ON DELETE CASCADE,
   pos      INTEGER NOT NULL,
-  wiki     TEXT                      -- English Wikipedia title, for the picture
+  wiki     TEXT,                     -- English Wikipedia title, for the picture
+  level    TEXT CHECK (level IN ('easy', 'medium', 'hard')) -- slots only; NULL on cards
 ) STRICT;
 
 CREATE TABLE match_item_text (

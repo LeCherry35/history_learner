@@ -3,10 +3,12 @@
 ## Unreleased
 - **Scores**: test answers are saved in the database (table `answer`) and earn points per topic: +3/+4/+5 for a right easy/medium/hard question, +3 for a right match card, −2 for a wrong one, until the item is first answered right. The score is shown at the bottom of the side panel. Rules: `app.md` → Scores.
 - Topics with answers in the explorer tree are coloured by score and show it (grey below 0, then pink → yellow → green → light blue → deep blue at 500; thresholds 10 / 50 / 100 / 250 / 500).
-- All progress settings (answer points, level thresholds and colours, 100 % of a topic, header scale, tree tint, fact levels) are in one config, `app/src/progress/config.ts`; colours and calculations in `app/src/progress/` (`app.md` → Progress config).
-- Status dots (tree, board, side panel, tests page) now show the progress colour of their topic. The random fact popup drops the level badge; on hover it plays a random animated effect in the level's colour (basics green, deeper deep blue), and a click switches the effect.
+- All progress settings (answer points, level thresholds and colours, header scale, tree tint, fact levels) are in one config, `app/src/progress/config.ts`; colours and calculations in `app/src/progress/` (`app.md` → Progress config).
+- Status dots (tree, board, side panel, tests page) now show the progress colour of their topic. The random fact popup is a plain modal without a level badge.
 - The board columns have no headers or coloured top bars.
-- The header is an overall progress bar (1500 points per topic = 100 %) filled with the level colours; the subtitle is gone.
+- The header is an overall progress bar over the course topics only (each counts up to the light blue level, 250 points; course topics × 250 = 100 %) filled with the level colours; the subtitle is gone.
+- **Levels of visual slots**: every box of a visual round is easy, medium or hard (a dot in its colour); the level checkboxes filter them, so one round can mix levels. Schema version 5; old slots are medium until reviewed.
+- **Course tests** (RU, draft; `tests.md` → Target size): understanding questions and levelled visual rounds for the course topics of the Middle Ages, so far 1.6, 1.11, 2.9, 2.2, 1.1 — +10 easy, +5 medium, +5 hard and 2 rounds each, levels for their old slots.
 - Test setup option «Only not yet answered right»: skips questions and visual cards already answered right.
 - **RU/EN interface and content**: language switch, all content in SQLite (`database.md`). Reviewed and translated so far: Middle Ages 1.1–2.15 (28 topics); elsewhere the source language is shown where there is no translation. Procedure: `translation.md`.
 - 8 new "why / how" questions (q884–q891) in Middle Ages topics.
@@ -14,6 +16,7 @@
 - **Basic course**: 107 topics of all six eras, marked in the tree, the board and the side panel (`conventions.md` → Course). Schema version 4.
 - **Tests page**: columns of in-progress topics and, on a button, complete topics to drag or add («+», «+ All») into the test; course marks and score colours in the columns and the tree, ★ in the chosen topics.
 - Schema version 2 with automatic migration of an existing database.
+- **New look**: one minimalist, almost monochrome style on Mantine with the Inter font and Tabler icons instead of emoji; light and dark themes follow the system. Colour comes only from the progress levels and red: right answers in deep blue, difficulties yellow / green / light blue; course stripes and the side panel's status and course badges are gone (`conventions.md` → UI).
 
 ## 1.0 — 2026-12-01 (first version)
 

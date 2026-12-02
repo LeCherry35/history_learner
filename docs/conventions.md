@@ -4,6 +4,16 @@
 - Everything in the repository is in English: folder names, file names, code and docs.
 - Content is in SQLite in two languages (`database.md`): the source of the program, people and works is English, of tests, facts and films Russian. Translation rules: `translation.md`.
 
+## UI
+- Controls (buttons, inputs, checkboxes, segmented toggles, badges, modals, close buttons) are Mantine components (`@mantine/core`), styled by the theme in `app/src/theme.ts`. Don't style raw `<button>`/`<input>`.
+- Custom widgets (tree, board, match test) are our own markup in `app/src/styles.css`, using only the tokens at its top (built from Mantine CSS variables), so both themes stay consistent.
+- Palette: only the progress level colours (pink, yellow, green, light blue, deep blue; `progress/config.ts`) and red; everything else neutral (graphite controls).
+  - Success (right answers) is the top level, deep blue; errors and danger are red.
+  - Test difficulty: easy yellow, medium green, hard light blue.
+  - No coloured edges or stripes; the course is marked only by a neutral ★.
+- Icons: Tabler (`@tabler/icons-react`), no emoji or arrow characters in the UI or in i18n strings; an icon goes into the component (`leftSection`, etc.).
+- Font: Inter (`@fontsource-variable/inter`), served locally. The colour scheme follows the system.
+
 ## Course
 - The course is a selection of whole topics in program order. A topic belongs to one level, the one it enters the course at (`COURSE_LEVELS`); now only `basic`: 107 of 329 topics.
 - `basic` holds the main line of every era, the main regions of the world and a little culture. Everything else is left for deeper levels.

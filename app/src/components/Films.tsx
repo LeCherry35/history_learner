@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button, SegmentedControl, Tooltip } from '@mantine/core';
 import { useLang } from '../i18n';
 import type { Film, FilmKind, ProgramNode } from '../types';
 import WikiName from './WikiName';
@@ -70,23 +71,27 @@ export default function Films({ node, films }: { node: ProgramNode; films: Map<s
   const shown = all ? list : list.slice(0, TOP);
   return (
     <section className="films">
-      <h3>
-        {t.films} <span className="muted">({shown.length < list.length ? t.topOf(shown.length, list.length) : list.length})</span>
+      <h3 className="eyebrow">
+        {t.films} <span className="muted">{shown.length < list.length ? t.topOf(shown.length, list.length) : list.length}</span>
       </h3>
-      <div className="seg film-sort" role="group" aria-label={t.filmSortLabel}>
-        {FILM_SORTS.map((s) => (
-          <button key={s} className={s === sort ? '' : 'ghost'} aria-pressed={s === sort} title={t.filmSort[s].hint} onClick={() => setSort(s)}>
-            {t.filmSort[s].label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        className="film-sort"
+        aria-label={t.filmSortLabel}
+        fullWidth
+        value={sort}
+        onChange={(s) => setSort(s as FilmSort)}
+        data={FILM_SORTS.map((s) => ({
+          value: s,
+          label: <Tooltip label={t.filmSort[s].hint} multiline w={240}><span>{t.filmSort[s].label}</span></Tooltip>,
+        }))}
+      />
       <ul className="entry-list">
         {shown.map((f) => <FilmItem key={f.id} film={f} />)}
       </ul>
       {list.length > TOP && (
-        <button className="ghost film-more" onClick={() => setAll(!all)}>
+        <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setAll(!all)}>
           {all ? t.collapse : t.showAll(list.length)}
-        </button>
+        </Button>
       )}
     </section>
   );

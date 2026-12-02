@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Badge, Button, Checkbox, CloseButton, NumberInput, SegmentedControl, Tooltip } from '@mantine/core';
+import { IconArrowLeft, IconCheck, IconPlayerPlay, IconStarFilled } from '@tabler/icons-react';
 import { api, DRAG_TYPE } from '../api';
 import { TEST_LEVELS, type Answer, type MatchRound, type ProgramNode, type ProgressState, type Scores, type Status, type TestLevel, type TopicTest } from '../types';
 import { buildRounds, filterLevels, filterUnsolved, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
 import { useLang } from '../i18n';
 import { topicsOf } from '../progress';
 import ExplorerTree from './ExplorerTree';
-import TestPage, { type QuizMode } from './TestPage';
+import TestPage, { LevelBadge, type QuizMode } from './TestPage';
 import MatchTest from './MatchTest';
 import TestPickColumn from './TestPickColumn';
 import type { Index } from '../App';
@@ -135,7 +137,7 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
   const base = setup.unsolved ? filterUnsolved(chosen, solved) : chosen;
   const leveled = filterLevels(base, setup.levels);
   const maxQuestions = leveled.reduce((n, t) => n + t.questions.length, 0);
-  const maxRounds = roundGroupCount(base);
+  const maxRounds = roundGroupCount(leveled);
   const qCount = clamp(setup.questions, maxQuestions);
   const rCount = clamp(setup.rounds, maxRounds);
 
@@ -161,7 +163,7 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
 
   const start = () => {
     const qs = pickQuestions(leveled, qCount);
-    const rs = buildRounds(base, rCount);
+    const rs = buildRounds(leveled, rCount);
     setQuestions(qs);
     setRounds(rs);
     setRun((r) => r + 1);
@@ -176,19 +178,16 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
     return (
       <div className="test-page" key={run}>
         <div className="test-head">
-          <button className="ghost" onClick={() => setPhase('setup')}>{msg.toSetup}</button>
+          <Button variant="subtle" color="gray" leftSection={<IconArrowLeft size={14} />} onClick={() => setPhase('setup')}>
+            {msg.toSetup}
+          </Button>
           <h2>{msg.testOf(chosen.length)}</h2>
-          <div className="seg" title={msg.modeHint}>
-            {(['end', 'instant'] as const).map((m) => (
-              <button
-                key={m}
-                className={setup.mode === m ? '' : 'ghost'}
-                onClick={() => setSetup((s) => ({ ...s, mode: m }))}
-              >
-                {msg.mode[m]}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            title={msg.modeHint}
+            value={setup.mode}
+            onChange={(m) => setSetup((s) => ({ ...s, mode: m as QuizMode }))}
+            data={(['end', 'instant'] as const).map((m) => ({ value: m, label: msg.mode[m] }))}
+          />
         </div>
         <TestPage
           questions={questions}
@@ -219,9 +218,17 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
         topics={inProgress}
         empty={msg.noTopicsInProgress}
         actions={
-          <button className={`small${setup.showDone ? '' : ' ghost'}`} onClick={toggleDone} title={msg.showDoneHint}>
-            ✓ {msg.status.complete}
-          </button>
+          <Tooltip label={msg.showDoneHint}>
+            <Button
+              size="compact-xs"
+              variant={setup.showDone ? 'light' : 'subtle'}
+              color="gray"
+              leftSection={<IconCheck size={12} />}
+              onClick={toggleDone}
+            >
+              {msg.status.complete}
+            </Button>
+          </Tooltip>
         }
       />
       {setup.showDone && (
@@ -230,7 +237,7 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
           title={msg.status.complete}
           topics={done}
           empty={msg.noTopicsDone}
-          actions={<button className="icon-btn" onClick={toggleDone} title={msg.close}>✕</button>}
+          actions={<CloseButton onClick={toggleDone} title={msg.close} aria-label={msg.close} />}
         />
       )}
       <div
@@ -256,13 +263,13 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
             topics.map((t) => (
               <div key={t.id} className={`test-topic-row${t.course ? ' course' : ''}`}>
                 <span>
-                  {t.course && <span className="course-star" title={msg.course[t.course]}>★ </span>}
+                  {t.course && <span className="course-star" title={msg.course[t.course]}><IconStarFilled size={11} /></span>}
                   {t.title}
                 </span>
                 <span className="muted">
                   {tests[t.id] ? msg.testTopicCounts(levelCounts(tests[t.id]), tests[t.id].match?.rounds.length ?? 0) : '…'}
                 </span>
-                <button className="icon-btn" onClick={() => remove(t.id)} title={msg.remove}>✕</button>
+                <CloseButton onClick={() => remove(t.id)} title={msg.remove} aria-label={msg.remove} />
               </div>
             ))
           ) : (
@@ -270,46 +277,54 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
           )}
         </div>
         {error && <p className="error" onClick={() => setError(null)}>{msg.requestFailed(error)}</p>}
-        <div className="test-levels" title={msg.levelsHint}>
-          {msg.levels}
-          {TEST_LEVELS.map((l) => (
-            <label key={l}>
-              <input type="checkbox" checked={setup.levels.includes(l)} onChange={() => toggleLevel(l)} />
-              <span className={`badge level-${l}`}>{msg.level[l]}</span>
+        <div className="test-options">
+          <div className="test-levels" title={msg.levelsHint}>
+            <span className="eyebrow">{msg.levels}</span>
+            {TEST_LEVELS.map((l) => (
+              <Checkbox
+                key={l}
+                checked={setup.levels.includes(l)}
+                onChange={() => toggleLevel(l)}
+                label={<LevelBadge level={l} />}
+              />
+            ))}
+          </div>
+          <Checkbox
+            title={msg.unsolvedHint}
+            checked={setup.unsolved}
+            onChange={() => setSetup((s) => ({ ...s, unsolved: !s.unsolved }))}
+            label={msg.unsolvedOnly}
+          />
+          <div className="test-counts">
+            <label>
+              {msg.questions}
+              <NumberInput
+                w={72}
+                min={0}
+                max={maxQuestions}
+                value={setup.questions}
+                onChange={(v) => setSetup((s) => ({ ...s, questions: Number(v) || 0 }))}
+              />
+              <span className="muted">{msg.max(maxQuestions)}</span>
             </label>
-          ))}
-        </div>
-        <label className="test-levels" title={msg.unsolvedHint}>
-          <input type="checkbox" checked={setup.unsolved} onChange={() => setSetup((s) => ({ ...s, unsolved: !s.unsolved }))} />
-          {msg.unsolvedOnly}
-        </label>
-        <div className="test-counts">
-          <label>
-            {msg.questions}
-            <input
-              type="number"
-              min={0}
-              max={maxQuestions}
-              value={setup.questions}
-              onChange={(e) => setSetup((s) => ({ ...s, questions: Number(e.target.value) }))}
-            />
-            <span className="muted">{msg.max(maxQuestions)}</span>
-          </label>
-          <label>
-            {msg.visualRounds}
-            <input
-              type="number"
-              min={0}
-              max={maxRounds}
-              value={setup.rounds}
-              onChange={(e) => setSetup((s) => ({ ...s, rounds: Number(e.target.value) }))}
-            />
-            <span className="muted">{msg.max(maxRounds)}</span>
-          </label>
+            <label>
+              {msg.visualRounds}
+              <NumberInput
+                w={72}
+                min={0}
+                max={maxRounds}
+                value={setup.rounds}
+                onChange={(v) => setSetup((s) => ({ ...s, rounds: Number(v) || 0 }))}
+              />
+              <span className="muted">{msg.max(maxRounds)}</span>
+            </label>
+          </div>
         </div>
         <div className="test-foot">
           <span className="muted">{msg.startSummary(qCount, rCount)}</span>
-          <button onClick={start} disabled={!ready || qCount + rCount === 0}>{msg.start}</button>
+          <Button size="sm" rightSection={<IconPlayerPlay size={14} />} onClick={start} disabled={!ready || qCount + rCount === 0}>
+            {msg.start}
+          </Button>
         </div>
       </div>
     </div>

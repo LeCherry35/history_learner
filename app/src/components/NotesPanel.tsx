@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button, CloseButton, Textarea } from '@mantine/core';
+import { IconArrowUp, IconNotes } from '@tabler/icons-react';
 import type { IndexEntry } from '../App';
 import type { Film, Note, ProgressState, Scores } from '../types';
 import { useLang } from '../i18n';
@@ -21,7 +23,6 @@ interface Props {
   onDelete: (noteId: string) => void;
 }
 
-
 function NoteView({ note, editable, onEdit, onDelete }: {
   note: Note;
   editable: boolean;
@@ -39,18 +40,18 @@ function NoteView({ note, editable, onEdit, onDelete }: {
     };
     return (
       <div className="note">
-        <textarea
+        <Textarea
           autoFocus
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save();
             if (e.key === 'Escape') setEditing(false);
           }}
         />
         <div className="note-actions">
-          <button onClick={save}>{t.save}</button>
-          <button className="ghost" onClick={() => setEditing(false)}>{t.cancel}</button>
+          <Button variant="subtle" color="gray" onClick={() => setEditing(false)}>{t.cancel}</Button>
+          <Button onClick={save}>{t.save}</Button>
         </div>
       </div>
     );
@@ -62,10 +63,12 @@ function NoteView({ note, editable, onEdit, onDelete }: {
         <span className="muted">{new Date(note.updatedAt).toLocaleString(lang)}</span>
         {editable && (
           <span className="note-actions">
-            <button className="ghost" onClick={() => { setText(note.text); setEditing(true); }}>{t.edit}</button>
-            <button className="ghost danger" onClick={() => confirm(t.confirmDeleteNote) && onDelete()}>
+            <Button size="compact-xs" variant="subtle" color="gray" onClick={() => { setText(note.text); setEditing(true); }}>
+              {t.edit}
+            </Button>
+            <Button size="compact-xs" variant="subtle" color="red" onClick={() => confirm(t.confirmDeleteNote) && onDelete()}>
               {t.delete}
-            </button>
+            </Button>
           </span>
         )}
       </div>
@@ -100,20 +103,20 @@ export default function NotesPanel({ entry, progress, scores, testIds, films, on
           {path.length > 0 && <div className="crumbs">{path.join(' › ')}</div>}
           <h2>{node.title}</h2>
         </div>
-        <button className="icon-btn" onClick={onClose} title={t.close}>✕</button>
+        <CloseButton onClick={onClose} title={t.close} aria-label={t.close} />
       </div>
 
-      <div className="status-bar">
-        {canTrack && <span className={`badge ${status ?? 'none'}`}>{t.status[status ?? 'none']}</span>}
-        {node.course && <span className="badge course">★ {t.course[node.course]}</span>}
-        {isPoint && parent && (
-          <button className="ghost" onClick={() => onSelect(parent.id)}>{t.toTopic}</button>
-        )}
-      </div>
+      {isPoint && parent && (
+        <div className="status-bar">
+          <Button size="compact-xs" variant="subtle" color="gray" leftSection={<IconArrowUp size={12} />} onClick={() => onSelect(parent.id)}>
+            {t.toTopic}
+          </Button>
+        </div>
+      )}
 
       {node.bullets.length > 0 && (
         <section>
-          <h3>{t.details}</h3>
+          <h3 className="eyebrow">{t.details}</h3>
           <ul className="bullets">
             {node.bullets.map((b, i) => <li key={i}>{b}</li>)}
           </ul>
@@ -124,7 +127,7 @@ export default function NotesPanel({ entry, progress, scores, testIds, films, on
 
       {node.children.length > 0 && (
         <section>
-          <h3>{node.level === 'topic' ? t.points : t.contents}</h3>
+          <h3 className="eyebrow">{node.level === 'topic' ? t.points : t.contents}</h3>
           <ul className="child-list">
             {node.children.map((c) => {
               const n = progress.items[c.id]?.notes.length ?? 0;
@@ -132,7 +135,7 @@ export default function NotesPanel({ entry, progress, scores, testIds, films, on
                 <li key={c.id} onClick={() => onSelect(c.id)}>
                   <ScoreDot score={colorScore(c, node, scores)} />
                   <span className="label">{c.title}</span>
-                  {n > 0 && <span className="note-count">📝 {n}</span>}
+                  {n > 0 && <span className="note-count"><IconNotes size={13} stroke={1.75} />{n}</span>}
                 </li>
               );
             })}
@@ -142,18 +145,18 @@ export default function NotesPanel({ entry, progress, scores, testIds, films, on
 
       {canTrack && (
         <section>
-          <h3>{t.notes} {notes.length > 0 && <span className="muted">({notes.length})</span>}</h3>
+          <h3 className="eyebrow">{t.notes} {notes.length > 0 && <span className="muted">{notes.length}</span>}</h3>
           {editable ? (
             <div className="note-new">
-              <textarea
+              <Textarea
                 placeholder={t.notePlaceholder}
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => setDraft(e.currentTarget.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add();
                 }}
               />
-              <button onClick={add} disabled={!draft.trim()}>{t.addNote}</button>
+              <Button onClick={add} disabled={!draft.trim()}>{t.addNote}</Button>
             </div>
           ) : (
             <p className="muted hint">{t.notesLocked[isPoint ? 'point' : 'topic']}</p>
@@ -174,7 +177,7 @@ export default function NotesPanel({ entry, progress, scores, testIds, films, on
 
       {scored.length > 0 && (
         <section className="score">
-          <h3>{isPoint ? t.topicScore : t.score}</h3>
+          <h3 className="eyebrow">{isPoint ? t.topicScore : t.score}</h3>
           <span className="score-value">{score}</span>
         </section>
       )}
