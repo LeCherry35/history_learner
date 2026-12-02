@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, DRAG_TYPE } from '../api';
-import { TEST_LEVELS, type Answer, type MatchRound, type ProgramNode, type ProgressState, type Scores, type TestLevel, type TopicTest } from '../types';
+import { TEST_LEVELS, type Answer, type MatchRound, type ProgramNode, type ProgressState, type Scores, type Status, type TestLevel, type TopicTest } from '../types';
 import { buildRounds, filterLevels, filterUnsolved, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
 import { useLang } from '../i18n';
 import { topicsOf } from '../progress';
 import ExplorerTree from './ExplorerTree';
 import TestPage, { type QuizMode } from './TestPage';
 import MatchTest from './MatchTest';
+import TestPickColumn from './TestPickColumn';
+import type { Index } from '../App';
 
 interface Props {
   program: ProgramNode[];
+  index: Index;
   progress: ProgressState;
   scores: Scores;
   /** Topic ids that have a test. */
@@ -19,10 +22,12 @@ interface Props {
 }
 
 const SETUP_KEY = 'learner.testSetup';
-const DEFAULT_SETUP: Setup = { topics: [], levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end', unsolved: false };
+const DEFAULT_SETUP: Setup = { topics: [], levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end', unsolved: false, showDone: false };
 
 interface Setup {
   topics: string[];
+  /** The Complete column is open. */
+  showDone: boolean;
   levels: TestLevel[];
   /** Only questions and cards not yet answered right. */
   unsolved: boolean;
@@ -66,7 +71,15 @@ const clamp = (n: number, max: number) => Math.max(0, Math.min(Math.floor(n) || 
 
 type Phase = 'setup' | 'quiz' | 'match';
 
-export default function TestsPage({ program, progress, scores, testIds, onAnswer: saveAnswers }: Props) {
+/** Topics with the given status, in board order. */
+function topicsWith(status: Status, index: Index, progress: ProgressState): ProgramNode[] {
+  return Object.entries(progress.items)
+    .filter(([id, item]) => item.status === status && index.get(id)?.node.level === 'topic')
+    .sort(([, a], [, b]) => a.order - b.order)
+    .map(([id]) => index.get(id)!.node);
+}
+
+export default function TestsPage({ program, index, progress, scores, testIds, onAnswer: saveAnswers }: Props) {
   const { t: msg } = useLang();
   const [setup, setSetup] = useState<Setup>(loadSetup);
   const [tests, setTests] = useState<Record<string, TopicTest>>({});
@@ -126,12 +139,19 @@ export default function TestsPage({ program, progress, scores, testIds, onAnswer
   const qCount = clamp(setup.questions, maxQuestions);
   const rCount = clamp(setup.rounds, maxRounds);
 
-  const add = (id: string) => {
-    const node = findNode(roots, id);
-    if (!node) return;
-    const ids = topicsOf(node).map((n) => n.id).filter((t) => !setup.topics.includes(t));
-    setSetup((s) => ({ ...s, topics: [...s.topics, ...ids] }));
+  /** Adds the topics under the given nodes; nodes without a test are skipped (they are not in `roots`). */
+  const add = (...nodeIds: string[]) => {
+    const ids = nodeIds
+      .map((id) => findNode(roots, id))
+      .flatMap((node) => (node ? topicsOf(node) : []))
+      .map((n) => n.id);
+    setSetup((s) => ({ ...s, topics: [...s.topics, ...[...new Set(ids)].filter((t) => !s.topics.includes(t))] }));
   };
+  const picked = useMemo(() => new Set(setup.topics), [setup.topics]);
+  const inProgress = useMemo(() => topicsWith('in_progress', index, progress), [index, progress]);
+  const done = useMemo(() => topicsWith('complete', index, progress), [index, progress]);
+  const pickProps = { index, scores, testIds, picked, onAdd: (ids: string[]) => add(...ids) };
+  const toggleDone = () => setSetup((s) => ({ ...s, showDone: !s.showDone }));
   const remove = (id: string) => setSetup((s) => ({ ...s, topics: s.topics.filter((t) => t !== id) }));
   const toggleLevel = (l: TestLevel) =>
     setSetup((s) => ({
@@ -188,33 +208,57 @@ export default function TestsPage({ program, progress, scores, testIds, onAnswer
         roots={roots}
         progress={progress}
         scores={scores}
+        tinted
         selectedId={null}
         onSelect={() => {}}
         hint={msg.testTreeHint}
       />
-      <div className="test-setup">
+      <TestPickColumn
+        {...pickProps}
+        title={msg.status.in_progress}
+        topics={inProgress}
+        empty={msg.noTopicsInProgress}
+        actions={
+          <button className={`small${setup.showDone ? '' : ' ghost'}`} onClick={toggleDone} title={msg.showDoneHint}>
+            ✓ {msg.status.complete}
+          </button>
+        }
+      />
+      {setup.showDone && (
+        <TestPickColumn
+          {...pickProps}
+          title={msg.status.complete}
+          topics={done}
+          empty={msg.noTopicsDone}
+          actions={<button className="icon-btn" onClick={toggleDone} title={msg.close}>✕</button>}
+        />
+      )}
+      <div
+        className="test-setup"
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const id = e.dataTransfer.getData(DRAG_TYPE);
+          if (id) add(id);
+        }}
+      >
         <h2>{msg.testTopics}</h2>
-        <div
-          className={`test-drop${over ? ' over' : ''}`}
-          onDragOver={(e) => {
-            if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            const id = e.dataTransfer.getData(DRAG_TYPE);
-            if (id) add(id);
-          }}
-        >
+        <div className={`test-drop${over ? ' over' : ''}`}>
           {topics.length ? (
             topics.map((t) => (
-              <div key={t.id} className="test-topic-row">
-                <span>{t.title}</span>
+              <div key={t.id} className={`test-topic-row${t.course ? ' course' : ''}`}>
+                <span>
+                  {t.course && <span className="course-star" title={msg.course[t.course]}>★ </span>}
+                  {t.title}
+                </span>
                 <span className="muted">
                   {tests[t.id] ? msg.testTopicCounts(levelCounts(tests[t.id]), tests[t.id].match?.rounds.length ?? 0) : '…'}
                 </span>

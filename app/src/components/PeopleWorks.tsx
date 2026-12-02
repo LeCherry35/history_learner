@@ -1,5 +1,6 @@
 import { typeLabel, useLang } from '../i18n';
 import type { Author, ProgramNode, WikiLink } from '../types';
+import WikiName from './WikiName';
 
 interface Entry {
   /** Language-independent identity. */
@@ -31,17 +32,6 @@ function groupByType(entries: Entry[]): [string, Entry[]][] {
   const groups = new Map<string, Entry[]>();
   for (const e of entries) groups.set(e.type, [...(groups.get(e.type) ?? []), e]);
   return [...groups.entries()];
-}
-
-function WikiName({ name, link }: { name: string; link?: WikiLink }) {
-  const { lang, t } = useLang();
-  if (!link) return <>{name}</>;
-  return (
-    <>
-      <a href={link.url} target="_blank" rel="noopener noreferrer" title={t.wikiIn[link.lang]}>{name}</a>
-      {link.lang !== lang && <sup className="wiki-lang">{link.lang}</sup>}
-    </>
-  );
 }
 
 function Section({ title, entries }: { title: string; entries: Entry[] }) {

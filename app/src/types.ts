@@ -13,10 +13,16 @@ export interface WikiLink {
 /** era (#) → period (##) → topic (###) → point (bullet under a topic). */
 export type Level = 'era' | 'period' | 'topic' | 'point';
 
+export type CourseLevel = 'basic';
+
+export const COURSE_LEVELS: CourseLevel[] = ['basic'];
+
 export interface ProgramNode {
   id: string;
   title: string;
   level: Level;
+  /** Topics of the course and their points. */
+  course?: CourseLevel;
   children: ProgramNode[];
   /** Detail lines: nested bullets of a point, or loose bullets of other nodes. */
   bullets: string[];
@@ -26,6 +32,27 @@ export interface ProgramNode {
   people?: Person[];
   /** Points only: from the `Works:` nested bullet. */
   works?: Work[];
+  /** Film ids of the node and everything beneath it (`direct`), and through people and works only (`related`); best IMDb rating first. */
+  films?: { direct: string[]; related: string[] };
+}
+
+export type FilmKind = 'film' | 'miniseries' | 'series';
+
+export interface Film {
+  id: string;
+  kind: FilmKind;
+  title: string;
+  director: string;
+  description: string;
+  year: number;
+  yearEnd?: number;
+  imdbId?: string;
+  imdbRating?: number;
+  imdbVotes?: number;
+  /** 1–5, historical films only. */
+  accuracy?: number;
+  accuracyNote?: string;
+  link?: WikiLink;
 }
 
 export interface Author {

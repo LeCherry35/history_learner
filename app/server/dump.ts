@@ -10,7 +10,7 @@ export const exportDir = path.resolve(path.dirname(fileURLToPath(import.meta.url
 
 /** Table → sort key. `meta` describes this database file, so it is not exported. */
 const CONTENT: Record<string, string> = {
-  node: 'id', node_text: 'id, lang',
+  node: 'id', node_text: 'id, lang', course_topic: 'topic_id',
   person: 'id', person_text: 'id, lang',
   work: 'id', work_text: 'id, lang', work_author: 'work_id, pos',
   node_person: 'node_id, pos', node_work: 'node_id, pos',
@@ -19,6 +19,9 @@ const CONTENT: Record<string, string> = {
   match_round: 'id', match_round_text: 'id, lang',
   match_item: 'id', match_item_text: 'id, lang',
   fact: 'id', fact_text: 'id, lang',
+  film: 'id', film_text: 'id, lang', film_source: 'film_id, pos',
+  film_node: 'film_id, node_id', film_person: 'film_id, person_id, role', film_work: 'film_id, work_id, relation',
+  film_fact: 'film_id, fact_id', film_question: 'film_id, question_id', film_match_item: 'film_id, item_id',
 };
 const PROGRESS: Record<string, string> = { progress: 'node_id', note: 'id', answer: 'item_id, at' };
 

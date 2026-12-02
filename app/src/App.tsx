@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { useLang } from './i18n';
-import { LANGS, type Answer, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
+import { LANGS, type Answer, type Film, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
@@ -43,6 +43,7 @@ const onTestsPage = () => location.hash === TESTS_HASH;
 export default function App() {
   const { lang, t, setLang } = useLang();
   const [program, setProgram] = useState<ProgramNode[]>([]);
+  const [films, setFilms] = useState<Map<string, Film>>(new Map());
   const [progress, setProgress] = useState<ProgressState>({ items: {} });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,8 +80,12 @@ export default function App() {
   // On a language change the old tree stays until the new one arrives, so nothing unmounts.
   useEffect(() => {
     let alive = true;
-    api.program(lang).then(
-      (p) => alive && setProgram(p),
+    Promise.all([api.program(lang), api.films(lang)]).then(
+      ([p, f]) => {
+        if (!alive) return;
+        setProgram(p);
+        setFilms(new Map(f.map((x) => [x.id, x])));
+      },
       (e) => alive && setError(String(e)),
     );
     return () => {
@@ -137,7 +142,7 @@ export default function App() {
       </header>
       <FactPopup />
       {testsOpen ? (
-        <TestsPage program={program} progress={progress} scores={scores} testIds={testIds} onAnswer={answer} />
+        <TestsPage program={program} index={index} progress={progress} scores={scores} testIds={testIds} onAnswer={answer} />
       ) : (
       <div className="main">
         <ExplorerTree
@@ -157,6 +162,7 @@ export default function App() {
             progress={progress}
             scores={scores}
             testIds={testIds}
+            films={films}
             onSelect={setSelectedId}
             onClose={() => setSelectedId(null)}
             onAdd={(text) => run(() => api.addNote(selected.node.id, text))}

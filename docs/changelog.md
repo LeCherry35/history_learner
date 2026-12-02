@@ -10,6 +10,9 @@
 - Test setup option «Only not yet answered right»: skips questions and visual cards already answered right.
 - **RU/EN interface and content**: language switch, all content in SQLite (`database.md`). Reviewed and translated so far: Middle Ages 1.1–2.15 (28 topics); elsewhere the source language is shown where there is no translation. Procedure: `translation.md`.
 - 8 new "why / how" questions (q884–q891) in Middle Ages topics.
+- **Films**: 50 films and series about the Middle Ages with IMDb ratings, historical accuracy, descriptions (RU/EN) and links to topics, people, works, facts, questions and cards; the side panel shows the films of a node, with four sorts and «Show all» (`films.md`). Schema version 3.
+- **Basic course**: 107 topics of all six eras, marked in the tree, the board and the side panel (`conventions.md` → Course). Schema version 4.
+- **Tests page**: columns of in-progress topics and, on a button, complete topics to drag or add («+», «+ All») into the test; course marks and score colours in the columns and the tree, ★ in the chosen topics.
 - Schema version 2 with automatic migration of an existing database.
 
 ## 1.0 — 2026-12-01 (first version)

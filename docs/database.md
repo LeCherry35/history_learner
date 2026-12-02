@@ -5,9 +5,10 @@ SQLite is the source of all content and progress: `app/data/learner.db` (git-ign
 `programm/`, `tests/`, `facts/`, `entities/`, `i18n/` and `app/data/progress.json` are the files it was imported from. The app no longer reads them; editing them changes nothing.
 
 ## Model
-- Entities: `node` (era → period → topic → point), `person`, `work`, `question`, `match_round`, `match_item` (slots and cards), `fact`.
+- Entities: `node` (era → period → topic → point), `person`, `work`, `question`, `match_round`, `match_item` (slots and cards), `fact`, `film` (`films.md`).
+- `course_topic` — topics of the course with their level (`conventions.md` → Course). Content, so it is exported.
 - Ids are permanent and don't follow the text.
-- Texts are in `<entity>_text`, one row per language. Source language: program, people and works EN; tests and facts RU.
+- Texts are in `<entity>_text`, one row per language. Source language: program, people and works EN; tests, facts and films RU.
   - `rev` grows with each change of a text; a translation's `src_rev` is the source's `rev` it was made from. If they differ, the translation is outdated and the source is shown.
   - `status`: `draft` or `checked`.
 - User data: `progress`, `note`, `answer` (log of test answers with points, `app.md` → Scores).
@@ -22,7 +23,9 @@ SQLite is the source of all content and progress: `app/data/learner.db` (git-ign
 ## Commands (in `app/`)
 - `npm run db:export`
 - `npm run db:import` — content from the export; refuses if the database has unexported content changes. `-- --progress` replaces progress, notes and answers too. Stop the server first.
-- `npm run db:check` — missing and outdated translations, duplicate options and cards.
+- `npm run db:check` — missing and outdated translations, duplicate options and cards, wrong course rows.
+- `scripts/course.ts list` / `set <level> <file> [--dry]` — shows or replaces the topics of a course level; a line of the file is `03 1.6` (era, topic number). Export afterwards.
+- `scripts/films.ts` — adds and updates films (`films.md`).
 - `scripts/db-import-legacy.ts` — the one-time import with reconciliation; never overwrites a database.
 - `npm run dev:demo` / `npm run demo:reset` — the demo database `app/data/demo.db` (`app.md` → Scores).
 - `DB_FILE` opens another database (it is never auto-exported); `EXPORT_DIR` changes the directory for the commands.

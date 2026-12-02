@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DRAG_TYPE } from '../api';
-import { nodeScore, scoreTint, type NodeScore } from '../progress';
+import { nodeScore, scoreTint, topicsOf, type NodeScore } from '../progress';
 import { useLang } from '../i18n';
 import type { ProgramNode, ProgressState, Scores } from '../types';
 import ScoreDot from './ScoreDot';
@@ -92,6 +92,7 @@ export default function ExplorerTree({ roots, progress, scores, tinted, selected
     // A topic is coloured by its score, an era or period by the average of its topics; nodes without answers stay plain.
     const score = isPoint ? parentScore : nodeScore(node, scores);
     const scored = tinted && score ? scoreTint(score.avg) : undefined;
+    const courseTopics = isPoint || node.level === 'topic' ? 0 : topicsOf(node).filter((n) => n.course).length;
     let counter: string | null = null;
     if (isFolder) {
       const ls = leaves(node);
@@ -102,7 +103,7 @@ export default function ExplorerTree({ roots, progress, scores, tinted, selected
       // A coloured folder tints its block too, so the gaps between its rows take its colour.
       <div key={node.id} style={isFolder && scored ? { background: scored.background } : undefined}>
         <div
-          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}${scored ? ' scored' : ''}`}
+          className={`tree-row level-${node.level}${selectedId === node.id ? ' selected' : ''}${scored ? ' scored' : ''}${node.course ? ' course' : ''}`}
           style={{ paddingLeft: 8 + depth * 16, ...scored }}
           draggable
           onDragStart={(e) => {
@@ -125,7 +126,9 @@ export default function ExplorerTree({ roots, progress, scores, tinted, selected
             {isFolder ? (open ? '▾' : '▸') : ''}
           </span>
           <span className="icon">{isFolder ? (open ? '📂' : '📁') : '📄'}</span>
+          {node.course && !isPoint && <span className="course-star" title={t.course[node.course]}>★</span>}
           <span className="label">{node.title}</span>
+          {courseTopics > 0 && <span className="course-star" title={t.courseTopics(courseTopics)}>★ {courseTopics}</span>}
           {scored && score && !isPoint && <span className="score-pill">{score.sum}</span>}
           {counter && <span className="counter">{counter}</span>}
           {status && <ScoreDot score={score?.avg ?? 0} title={t.status[status]} />}

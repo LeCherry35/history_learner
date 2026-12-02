@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { IndexEntry } from '../App';
-import type { Note, ProgressState, Scores } from '../types';
+import type { Film, Note, ProgressState, Scores } from '../types';
 import { useLang } from '../i18n';
 import { colorScore, topicsOf } from '../progress';
+import Films from './Films';
 import PeopleWorks from './PeopleWorks';
 import ScoreDot from './ScoreDot';
 
@@ -12,6 +13,7 @@ interface Props {
   scores: Scores;
   /** Topic ids that have a test. */
   testIds: Set<string>;
+  films: Map<string, Film>;
   onSelect: (id: string) => void;
   onClose: () => void;
   onAdd: (text: string) => void;
@@ -71,7 +73,7 @@ function NoteView({ note, editable, onEdit, onDelete }: {
   );
 }
 
-export default function NotesPanel({ entry, progress, scores, testIds, onSelect, onClose, onAdd, onEdit, onDelete }: Props) {
+export default function NotesPanel({ entry, progress, scores, testIds, films, onSelect, onClose, onAdd, onEdit, onDelete }: Props) {
   const { t } = useLang();
   const [draft, setDraft] = useState('');
   const { node, parent, path } = entry;
@@ -103,6 +105,7 @@ export default function NotesPanel({ entry, progress, scores, testIds, onSelect,
 
       <div className="status-bar">
         {canTrack && <span className={`badge ${status ?? 'none'}`}>{t.status[status ?? 'none']}</span>}
+        {node.course && <span className="badge course">★ {t.course[node.course]}</span>}
         {isPoint && parent && (
           <button className="ghost" onClick={() => onSelect(parent.id)}>{t.toTopic}</button>
         )}
@@ -166,6 +169,8 @@ export default function NotesPanel({ entry, progress, scores, testIds, onSelect,
           ))}
         </section>
       )}
+
+      <Films node={node} films={films} />
 
       {scored.length > 0 && (
         <section className="score">

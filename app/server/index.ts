@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { defaultDbFile, loadFacts, loadProgram, loadStructure, loadTest, nodeTitle, openDb, testTopics } from './db.ts';
+import { defaultDbFile, loadFacts, loadFilms, loadProgram, loadStructure, loadTest, nodeTitle, openDb, testTopics } from './db.ts';
 import { exportDir, exportProgress, restoreDb } from './dump.ts';
 import { indexProgram } from './parseProgram.ts';
 import { applyStatus, normalize } from './rules.ts';
@@ -39,6 +39,11 @@ app.use(express.json());
 app.get('/api/program', (req, res) => {
   const lang = LANGS.includes(req.query.lang as Lang) ? (req.query.lang as Lang) : 'en';
   res.json(loadProgram(db, lang));
+});
+
+app.get('/api/films', (req, res) => {
+  const lang = LANGS.includes(req.query.lang as Lang) ? (req.query.lang as Lang) : 'en';
+  res.json(loadFilms(db, lang));
 });
 
 app.get('/api/progress', (_req, res) => {

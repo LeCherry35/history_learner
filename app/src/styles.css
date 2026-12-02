@@ -10,6 +10,7 @@
   --progress: #f59e0b;
   --complete: #16a34a;
   --danger: #dc2626;
+  --course: #7c3aed;
   --tree-bg: oklch(0.955 0.014 255);
   --tree-field: oklch(0.98 0.008 255);
   --tree-hover: oklch(0.92 0.022 255);
@@ -26,6 +27,7 @@
     --hover: #272b34;
     --selected: #24375a;
     --accent: #60a5fa;
+    --course: #a78bfa;
     --tree-bg: var(--panel);
     --tree-field: var(--bg);
     --tree-hover: var(--hover);
@@ -86,6 +88,15 @@ textarea {
   flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 8px;
   background: color-mix(in oklch, currentColor 14%, transparent);
 }
+/* Course: the stripe is a pseudo-element, because box-shadow marks the selection. */
+.tree-row.course { position: relative; }
+.tree-row.course::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--course); }
+.course-star { color: var(--course); font-size: 11px; font-weight: 600; flex-shrink: 0; }
+.tree-row.scored .course-star { color: inherit; }
+.group-head.course:not(.selected) { border-left-color: var(--course); }
+.point-card.course { border-left-width: 3px; }
+.point-card.course:not(.selected) { border-left-color: var(--course); }
+.badge.course { background: color-mix(in srgb, var(--course) 16%, transparent); color: var(--course); }
 .tree-row.level-era .label { font-weight: 600; }
 .tree-row.level-point { font-size: 13px; color: var(--muted); }
 .tree-row.level-point.selected, .tree-row.level-point:hover { color: var(--text); }
@@ -166,6 +177,11 @@ textarea {
 .entry-author { font-style: italic; }
 .entry-list a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
 .entry-list a:hover { color: var(--accent); }
+.films li { margin: 4px 0; }
+.film-sort { margin-bottom: 6px; flex-wrap: wrap; }
+.film-sort button { font-size: 12px; padding: 2px 8px; }
+.film-more { margin-top: 4px; font-size: 13px; }
+.film-foot { font-size: 12px; }
 .wiki-lang { font-size: 10px; color: var(--muted); margin-left: 2px; }
 
 /* Test page */
@@ -354,7 +370,30 @@ textarea {
 .tests-btn { margin-left: auto; }
 .tests-btn.active { background: transparent; color: var(--accent); }
 .error + .tests-btn { margin-left: 12px; }
-.test-setup { flex: 1; overflow: auto; padding: 16px max(16px, calc((100% - 760px) / 2)); display: flex; flex-direction: column; gap: 12px; }
+.test-setup { flex: 1; min-width: 360px; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.test-setup > * { width: 100%; max-width: 760px; }
+.test-pick {
+  width: 280px; flex-shrink: 0; display: flex; flex-direction: column; margin: 16px 0 16px 16px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+}
+.test-pick-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.test-pick-title { flex: 1; font-weight: 600; }
+button.small { font-size: 12px; padding: 2px 8px; }
+.test-pick-list { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.test-pick-row { position: relative; flex-shrink: 0; padding: 4px 6px 4px 10px; border-radius: 6px; cursor: grab; }
+.test-pick-row:hover { background: var(--hover); }
+.test-pick-row.scored:hover { filter: brightness(0.95); }
+.test-pick-row.course::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 6px 0 0 6px; background: var(--course); }
+.test-pick-row.scored .course-star, .test-pick-row.scored .crumbs { color: inherit; }
+.test-pick-row.scored .crumbs { opacity: 0.7; }
+.test-pick-row.no-test { cursor: default; opacity: 0.5; }
+.test-pick-row.picked { opacity: 0.6; }
+.test-pick-line { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.test-pick-line .label { flex: 1; }
+.test-pick-line .small { font-size: 11px; font-weight: 400; }
+.picked-mark { color: var(--accent); padding: 0 6px; }
+.test-pick-row.scored .icon-btn, .test-pick-row.scored .picked-mark { color: inherit; }
+.test-topic-row.course { border-left: 4px solid var(--course); }
 .test-setup h2 { margin: 0; font-size: 18px; }
 .test-setup > :not(.test-drop) { flex-shrink: 0; }
 .test-drop {

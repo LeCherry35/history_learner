@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { ruDate } from './i18n.ts';
-import { LANGS, type Lang, type ProgramNode, type ProgressState, type TestLevel, type TopicTest, type WikiLink } from '../src/types.ts';
+import { LANGS, type Film, type Lang, type ProgramNode, type ProgressState, type TestLevel, type TopicTest, type WikiLink } from '../src/types.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
@@ -11,7 +11,7 @@ export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
 /** Language the content of a table is written in; the other languages are translations of it. */
 export const SOURCE = { program: 'en', content: 'ru' } as const satisfies Record<string, Lang>;
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 4;
 /** Upgrades of an existing database: version → SQL that brings it there from the previous one. */
 const MIGRATIONS: Record<number, string> = {
   2: `CREATE TABLE answer (
@@ -21,6 +21,92 @@ const MIGRATIONS: Record<number, string> = {
     correct  INTEGER NOT NULL CHECK (correct IN (0, 1)),
     points   INTEGER NOT NULL,
     PRIMARY KEY (item_id, at)
+  ) STRICT;`,
+  3: `CREATE TABLE film (
+    id             TEXT PRIMARY KEY,
+    qid            TEXT UNIQUE,
+    qid_checked    INTEGER NOT NULL DEFAULT 0 CHECK (qid_checked IN (0, 1)),
+    imdb_id        TEXT UNIQUE,
+    kind           TEXT NOT NULL CHECK (kind IN ('film', 'miniseries', 'series')),
+    genre          TEXT NOT NULL CHECK (genre IN ('historical', 'legend', 'adaptation')),
+    year           INTEGER NOT NULL,
+    year_end       INTEGER,
+    original_title TEXT NOT NULL,
+    imdb_rating    REAL,
+    imdb_votes     INTEGER,
+    imdb_date      TEXT,
+    accuracy       INTEGER CHECK (accuracy BETWEEN 1 AND 5),
+    work_id        TEXT REFERENCES work(id)
+  ) STRICT;
+
+  CREATE TABLE film_text (
+    id            TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    lang          TEXT NOT NULL,
+    title         TEXT NOT NULL,
+    director      TEXT NOT NULL,
+    description   TEXT NOT NULL,
+    accuracy_note TEXT,
+    status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'checked')),
+    rev           INTEGER NOT NULL DEFAULT 1,
+    src_rev       INTEGER,
+    PRIMARY KEY (id, lang)
+  ) STRICT;
+
+  CREATE TABLE film_source (
+    film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    pos     INTEGER NOT NULL,
+    url     TEXT NOT NULL,
+    what    TEXT NOT NULL,
+    PRIMARY KEY (film_id, pos)
+  ) STRICT;
+
+  CREATE TABLE film_node (
+    film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    node_id TEXT NOT NULL REFERENCES node(id),
+    main    INTEGER NOT NULL DEFAULT 0 CHECK (main IN (0, 1)),
+    PRIMARY KEY (film_id, node_id)
+  ) STRICT;
+  CREATE INDEX film_node_node ON film_node(node_id);
+
+  CREATE TABLE film_person (
+    film_id   TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES person(id),
+    role      TEXT NOT NULL CHECK (role IN ('depicted', 'director', 'other')),
+    PRIMARY KEY (film_id, person_id, role)
+  ) STRICT;
+  CREATE INDEX film_person_person ON film_person(person_id);
+
+  CREATE TABLE film_work (
+    film_id  TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    work_id  TEXT NOT NULL REFERENCES work(id),
+    relation TEXT NOT NULL CHECK (relation IN ('adaptation', 'depicted', 'source')),
+    PRIMARY KEY (film_id, work_id, relation)
+  ) STRICT;
+  CREATE INDEX film_work_work ON film_work(work_id);
+
+  CREATE TABLE film_fact (
+    film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
+    PRIMARY KEY (film_id, fact_id)
+  ) STRICT;
+  CREATE INDEX film_fact_fact ON film_fact(fact_id);
+
+  CREATE TABLE film_question (
+    film_id     TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    question_id TEXT NOT NULL REFERENCES question(id) ON DELETE CASCADE,
+    PRIMARY KEY (film_id, question_id)
+  ) STRICT;
+  CREATE INDEX film_question_question ON film_question(question_id);
+
+  CREATE TABLE film_match_item (
+    film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+    item_id TEXT NOT NULL REFERENCES match_item(id) ON DELETE CASCADE,
+    PRIMARY KEY (film_id, item_id)
+  ) STRICT;
+  CREATE INDEX film_match_item_item ON film_match_item(item_id);`,
+  4: `CREATE TABLE course_topic (
+    topic_id TEXT PRIMARY KEY REFERENCES node(id),
+    level    TEXT NOT NULL
   ) STRICT;`,
 };
 
@@ -91,6 +177,7 @@ export const TEXT_COLUMNS: Record<string, string[]> = {
   match_round_text: ['title', 'hint'],
   match_item_text: ['text'],
   fact_text: ['text'],
+  film_text: ['title', 'director', 'description', 'accuracy_note'],
 };
 const columnsOf = (table: string) => TEXT_COLUMNS[table];
 
@@ -102,20 +189,25 @@ export function loadStructure(db: DatabaseSync): ProgramNode[] {
   return rows.filter((r) => !r.parent_id).map((r) => nodes.get(r.id)!);
 }
 
+/** QID → Wikipedia article in the language, else in another one. */
+function wikiLinks(db: DatabaseSync, lang: Lang): (qid: string | null) => { link?: WikiLink } {
+  const titles = new Map<string, Partial<Record<Lang, string>>>();
+  for (const r of all(db, 'SELECT * FROM wiki_link')) titles.set(r.qid, { ...titles.get(r.qid), [r.lang]: r.title });
+  return (qid) => {
+    const t = qid ? titles.get(qid) : undefined;
+    const found = [lang, ...LANGS.filter((l) => l !== lang)].find((l) => t?.[l]);
+    if (!found) return {};
+    return { link: { lang: found, url: `https://${found}.wikipedia.org/wiki/${encodeURIComponent(t![found]!.replace(/ /g, '_'))}` } };
+  };
+}
+
 /** The whole program in a language; ids and keys are the same in every language. */
 export function loadProgram(db: DatabaseSync, lang: Lang): ProgramNode[] {
   const nodeText = texts(db, 'node_text', lang, SOURCE.program);
   const personText = texts(db, 'person_text', lang, SOURCE.program);
   const workText = texts(db, 'work_text', lang, SOURCE.program);
 
-  const titles = new Map<string, Partial<Record<Lang, string>>>();
-  for (const r of all(db, 'SELECT * FROM wiki_link')) titles.set(r.qid, { ...titles.get(r.qid), [r.lang]: r.title });
-  const linkOf = (qid: string | null): { link?: WikiLink } => {
-    const t = qid ? titles.get(qid) : undefined;
-    const found = [lang, ...LANGS.filter((l) => l !== lang)].find((l) => t?.[l]);
-    if (!found) return {};
-    return { link: { lang: found, url: `https://${found}.wikipedia.org/wiki/${encodeURIComponent(t![found]!.replace(/ /g, '_'))}` } };
-  };
+  const linkOf = wikiLinks(db, lang);
   const qids = (table: string) => new Map(all(db, `SELECT id, qid FROM ${table}`).map((r) => [r.id, r.qid]));
   const personQ = qids('person');
   const workQ = qids('work');
@@ -133,6 +225,10 @@ export function loadProgram(db: DatabaseSync, lang: Lang): ProgramNode[] {
     nodes.set(r.id, { id: r.id, title: t.title, level: r.level, children: [], bullets: JSON.parse(t.bullets), ...(t.intro && { intro: t.intro }) });
   }
   for (const r of rows) (r.parent_id ? nodes.get(r.parent_id)!.children : roots).push(nodes.get(r.id)!);
+  for (const r of all(db, 'SELECT * FROM course_topic')) {
+    const topic = nodes.get(r.topic_id)!;
+    for (const n of [topic, ...topic.children]) n.course = r.level;
+  }
   for (const r of all(db, 'SELECT * FROM node_person ORDER BY node_id, pos')) {
     (nodes.get(r.node_id)!.people ??= []).push({ ...person(r.person_id), type: r.type });
   }
@@ -147,7 +243,65 @@ export function loadProgram(db: DatabaseSync, lang: Lang): ProgramNode[] {
       ...linkOf(workQ.get(r.work_id)),
     });
   }
+  attachFilms(db, roots);
   return roots;
+}
+
+const byRating = (a: Row, b: Row) =>
+  (b.imdb_rating ?? -1) - (a.imdb_rating ?? -1) ||
+  (b.imdb_votes ?? 0) - (a.imdb_votes ?? 0) ||
+  a.id.localeCompare(b.id, 'en', { numeric: true });
+
+/** All films in a language, best IMDb rating first. */
+export function loadFilms(db: DatabaseSync, lang: Lang): Film[] {
+  const text = texts(db, 'film_text', lang, SOURCE.content);
+  const linkOf = wikiLinks(db, lang);
+  return all(db, 'SELECT * FROM film').sort(byRating).map((r) => {
+    const t = text.get(r.id)!;
+    return {
+      id: r.id,
+      kind: r.kind,
+      title: t.title,
+      director: t.director,
+      description: t.description,
+      year: r.year,
+      ...(r.year_end && { yearEnd: r.year_end }),
+      ...(r.imdb_id && { imdbId: r.imdb_id }),
+      ...(r.imdb_rating !== null && { imdbRating: r.imdb_rating, imdbVotes: r.imdb_votes }),
+      ...(r.accuracy && { accuracy: r.accuracy, accuracyNote: t.accuracy_note }),
+      ...linkOf(r.qid),
+    };
+  });
+}
+
+/** Film ids of each node and everything beneath it: direct links, then those through people and works only; best rating first. */
+function attachFilms(db: DatabaseSync, roots: ProgramNode[]) {
+  const order = all(db, 'SELECT id, imdb_rating, imdb_votes FROM film').sort(byRating).map((r) => r.id as string);
+  const direct = new Map<string, Set<string>>();
+  const related = new Map<string, Set<string>>();
+  const add = (map: Map<string, Set<string>>, rs: Row[]) => {
+    for (const r of rs) map.set(r.node_id, (map.get(r.node_id) ?? new Set()).add(r.film_id));
+  };
+  add(direct, all(db, 'SELECT node_id, film_id FROM film_node'));
+  add(related, all(
+    db,
+    `SELECT n.node_id, f.film_id FROM film_person f JOIN node_person n ON n.person_id = f.person_id
+     UNION SELECT n.node_id, f.film_id FROM film_work f JOIN node_work n ON n.work_id = f.work_id
+     UNION SELECT n.node_id, f.id FROM film f JOIN node_work n ON n.work_id = f.work_id`,
+  ));
+
+  const visit = (node: ProgramNode): { own: Set<string>; linked: Set<string> } => {
+    const own = new Set(direct.get(node.id));
+    const linked = new Set(related.get(node.id));
+    for (const c of node.children.map(visit)) {
+      for (const id of c.own) own.add(id);
+      for (const id of c.linked) linked.add(id);
+    }
+    const films = { direct: order.filter((id) => own.has(id)), related: order.filter((id) => linked.has(id) && !own.has(id)) };
+    if (films.direct.length || films.related.length) node.films = films;
+    return { own, linked };
+  };
+  roots.forEach(visit);
 }
 
 export const testTopics = (db: DatabaseSync): string[] =>

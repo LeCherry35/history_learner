@@ -9,7 +9,7 @@ import { defaultDbFile, openDb, SOURCE, TEXT_COLUMNS } from '../server/db.ts';
 import { exportAll, exportDir, hasUnexported, importAll, restoreDb } from '../server/dump.ts';
 import { ruDate } from '../server/i18n.ts';
 import { isKind } from '../src/testMix.ts';
-import { LANGS } from '../src/types.ts';
+import { COURSE_LEVELS, LANGS } from '../src/types.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
 const file = process.env.DB_FILE ?? defaultDbFile;
@@ -58,9 +58,13 @@ if (cmd === 'export') {
       }
     }
   }
-  for (const kind of ['person', 'work']) {
+  for (const kind of ['person', 'work', 'film']) {
     const [{ n, done }] = all(`SELECT count(*) n, sum(qid_checked) done FROM ${kind}`);
     console.log(`${kind} QID checked: ${done} / ${n}`);
+  }
+  for (const r of all('SELECT c.topic_id, c.level, n.level AS node FROM course_topic c JOIN node n ON n.id = c.topic_id')) {
+    if (r.node !== 'topic') errors.push(`course ${r.topic_id}: not a topic`);
+    if (!COURSE_LEVELS.includes(r.level)) errors.push(`course ${r.topic_id}: unknown level ${r.level}`);
   }
   for (const r of all('SELECT DISTINCT date FROM node_work WHERE date IS NOT NULL')) if (ruDate(r.date) === null) errors.push(`date "${r.date}"`);
   for (const r of all('SELECT t.*, q.answer FROM question_text t JOIN question q USING (id)')) {
@@ -78,6 +82,11 @@ if (cmd === 'export') {
   for (const r of all(`SELECT r.topic_id, t.lang, s.text FROM match_item i JOIN match_round r ON r.id = i.round_id
     JOIN match_item_text s ON s.id = i.id AND s.lang = '${SOURCE.content}' JOIN match_item_text t ON t.id = i.id AND t.lang <> s.lang
     GROUP BY r.topic_id, t.lang, s.text HAVING count(DISTINCT t.text) > 1`)) errors.push(`test ${r.topic_id} ${r.lang}: "${r.text}" is translated differently`);
+  for (const r of all('SELECT id FROM film WHERE id NOT IN (SELECT film_id FROM film_node WHERE main = 1)')) errors.push(`film ${r.id}: no main node`);
+  for (const r of all('SELECT id FROM film WHERE id NOT IN (SELECT film_id FROM film_source)')) errors.push(`film ${r.id}: no source`);
+  for (const r of all("SELECT id FROM film WHERE accuracy IS NOT NULL AND genre <> 'historical'")) errors.push(`film ${r.id}: accuracy is for historical films only`);
+  for (const r of all("SELECT f.id, t.lang FROM film f JOIN film_text t USING (id) WHERE (f.accuracy IS NULL) <> (t.accuracy_note IS NULL) AND f.genre = 'historical'")) errors.push(`film ${r.id} ${r.lang}: accuracy and its note go together`);
+  for (const r of all('PRAGMA foreign_key_check')) errors.push(`${r.table}: broken link to ${r.parent}`);
   const only = args[0];
   if (only) missing.filter((m) => m.includes(only)).forEach((m) => console.log(`  missing ${m}`));
   errors.filter((e) => !only || e.includes(only)).forEach((e) => console.log(`ERROR ${e}`));

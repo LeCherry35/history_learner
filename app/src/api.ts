@@ -1,4 +1,4 @@
-import type { Answer, Lang, ProgramNode, ProgressState, RandomFact, Scores, Status, TopicTest } from './types';
+import type { Answer, Film, Lang, ProgramNode, ProgressState, RandomFact, Scores, Status, TopicTest } from './types';
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -14,6 +14,7 @@ const itemUrl = (id: string) => `/api/progress/${encodeURIComponent(id)}`;
 
 export const api = {
   program: (lang: Lang) => request<ProgramNode[]>('GET', `/api/program?lang=${lang}`),
+  films: (lang: Lang) => request<Film[]>('GET', `/api/films?lang=${lang}`),
   progress: () => request<ProgressState>('GET', '/api/progress'),
   move: (id: string, status: Status | null, order?: number) =>
     request<ProgressState>('PUT', itemUrl(id), { status, order }),

@@ -2,7 +2,11 @@
 
 ## Language
 - Everything in the repository is in English: folder names, file names, code and docs.
-- Content is in SQLite in two languages (`database.md`): the source of the program, people and works is English, of tests and facts Russian. Translation rules: `translation.md`.
+- Content is in SQLite in two languages (`database.md`): the source of the program, people and works is English, of tests, facts and films Russian. Translation rules: `translation.md`.
+
+## Course
+- The course is a selection of whole topics in program order. A topic belongs to one level, the one it enters the course at (`COURSE_LEVELS`); now only `basic`: 107 of 329 topics.
+- `basic` holds the main line of every era, the main regions of the world and a little culture. Everything else is left for deeper levels.
 
 ## Program files (`programm/NN_Era/program.md`)
 The files the database was imported from; the app no longer reads them. The content rules below (order, types, people and works) still apply.

@@ -1,4 +1,4 @@
--- Source of all content. Source language: nodes, people, works EN; tests, facts RU.
+-- Source of all content. Source language: nodes, people, works EN; tests, facts, films RU.
 -- Every *_text row: rev grows with each change of the text; src_rev is the source's rev
 -- the translation was made from (NULL on the source row). src_rev < source rev = outdated.
 
@@ -23,6 +23,12 @@ CREATE TABLE node_text (
   rev     INTEGER NOT NULL DEFAULT 1,
   src_rev INTEGER,
   PRIMARY KEY (id, lang)
+) STRICT;
+
+-- Topics of the course; level: COURSE_LEVELS in src/types.ts.
+CREATE TABLE course_topic (
+  topic_id TEXT PRIMARY KEY REFERENCES node(id),
+  level    TEXT NOT NULL
 ) STRICT;
 
 -- People and works
@@ -166,6 +172,91 @@ CREATE TABLE fact_text (
   src_rev INTEGER,
   PRIMARY KEY (id, lang)
 ) STRICT;
+
+-- Films and series about the topics. Source language of the texts: RU.
+CREATE TABLE film (
+  id             TEXT PRIMARY KEY,   -- 'fm1', …
+  qid            TEXT UNIQUE,
+  qid_checked    INTEGER NOT NULL DEFAULT 0 CHECK (qid_checked IN (0, 1)),
+  imdb_id        TEXT UNIQUE,
+  kind           TEXT NOT NULL CHECK (kind IN ('film', 'miniseries', 'series')),
+  genre          TEXT NOT NULL CHECK (genre IN ('historical', 'legend', 'adaptation')),
+  year           INTEGER NOT NULL,
+  year_end       INTEGER,            -- last year of a series
+  original_title TEXT NOT NULL,
+  imdb_rating    REAL,
+  imdb_votes     INTEGER,
+  imdb_date      TEXT,               -- date of the IMDb dataset
+  accuracy       INTEGER CHECK (accuracy BETWEEN 1 AND 5), -- historical films only
+  work_id        TEXT REFERENCES work(id) -- the same film as a work of the program
+) STRICT;
+
+CREATE TABLE film_text (
+  id            TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  lang          TEXT NOT NULL,
+  title         TEXT NOT NULL,
+  director      TEXT NOT NULL,
+  description   TEXT NOT NULL,
+  accuracy_note TEXT,
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'checked')),
+  rev           INTEGER NOT NULL DEFAULT 1,
+  src_rev       INTEGER,
+  PRIMARY KEY (id, lang)
+) STRICT;
+
+-- What the description and the accuracy are based on
+CREATE TABLE film_source (
+  film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  pos     INTEGER NOT NULL,
+  url     TEXT NOT NULL,
+  what    TEXT NOT NULL,
+  PRIMARY KEY (film_id, pos)
+) STRICT;
+
+CREATE TABLE film_node (
+  film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  node_id TEXT NOT NULL REFERENCES node(id),
+  main    INTEGER NOT NULL DEFAULT 0 CHECK (main IN (0, 1)),
+  PRIMARY KEY (film_id, node_id)
+) STRICT;
+CREATE INDEX film_node_node ON film_node(node_id);
+
+CREATE TABLE film_person (
+  film_id   TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES person(id),
+  role      TEXT NOT NULL CHECK (role IN ('depicted', 'director', 'other')),
+  PRIMARY KEY (film_id, person_id, role)
+) STRICT;
+CREATE INDEX film_person_person ON film_person(person_id);
+
+CREATE TABLE film_work (
+  film_id  TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  work_id  TEXT NOT NULL REFERENCES work(id),
+  relation TEXT NOT NULL CHECK (relation IN ('adaptation', 'depicted', 'source')),
+  PRIMARY KEY (film_id, work_id, relation)
+) STRICT;
+CREATE INDEX film_work_work ON film_work(work_id);
+
+CREATE TABLE film_fact (
+  film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
+  PRIMARY KEY (film_id, fact_id)
+) STRICT;
+CREATE INDEX film_fact_fact ON film_fact(fact_id);
+
+CREATE TABLE film_question (
+  film_id     TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  question_id TEXT NOT NULL REFERENCES question(id) ON DELETE CASCADE,
+  PRIMARY KEY (film_id, question_id)
+) STRICT;
+CREATE INDEX film_question_question ON film_question(question_id);
+
+CREATE TABLE film_match_item (
+  film_id TEXT NOT NULL REFERENCES film(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL REFERENCES match_item(id) ON DELETE CASCADE,
+  PRIMARY KEY (film_id, item_id)
+) STRICT;
+CREATE INDEX film_match_item_item ON film_match_item(item_id);
 
 -- The user's data. node_id has no foreign key: progress outlives a removed node.
 CREATE TABLE progress (

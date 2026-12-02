@@ -30,6 +30,7 @@ function NoteCount({ n }: { n: number }) {
 
 /** A topic header with the topic's points that belong to this column. */
 export default function TopicGroup({ group, column, entry, progress, scores, selectedId, onSelect }: Props) {
+  const { t } = useLang();
   const { topic, points } = group;
   // Points have no scores of their own yet, so they show the topic's.
   const score = colorScore(topic, null, scores);
@@ -42,13 +43,14 @@ export default function TopicGroup({ group, column, entry, progress, scores, sel
   return (
     <div data-group className="group">
       <div
-        className={`group-head${foreign ? ' foreign' : ''}${selectedId === topic.id ? ' selected' : ''}`}
+        className={`group-head${foreign ? ' foreign' : ''}${selectedId === topic.id ? ' selected' : ''}${topic.course ? ' course' : ''}`}
         draggable
         onDragStart={dragStart(topic.id)}
         onClick={() => onSelect(topic.id)}
       >
         <div className="crumbs">{entry.path.slice(1).join(' › ') || entry.path.join(' › ')}</div>
         <div className="group-title">
+          {topic.course && <span className="course-star" title={t.course[topic.course]}>★</span>}
           <span className="label">{topic.title}</span>
           <NoteCount n={progress.items[topic.id]?.notes.length ?? 0} />
           {total > 0 && <span className="counter">{done}/{total}</span>}
@@ -57,7 +59,7 @@ export default function TopicGroup({ group, column, entry, progress, scores, sel
       {points.map((p) => (
         <div
           key={p.id}
-          className={`point-card${selectedId === p.id ? ' selected' : ''}`}
+          className={`point-card${selectedId === p.id ? ' selected' : ''}${p.course ? ' course' : ''}`}
           draggable
           onDragStart={dragStart(p.id)}
           onClick={() => onSelect(p.id)}

@@ -20,6 +20,7 @@ A local web app for working through the study program. It has three parts:
 
 ## API (`app/server/index.ts`)
 - `GET /api/program` — the program tree.
+- `GET /api/films?lang=` — all films, best IMDb rating first; the program gives each node its film ids (`films.md`).
 - `GET /api/progress` — the full progress state.
 - `PUT /api/progress/:id` `{ status | null, order? }` — sets a status through the status rules.
 - `POST /api/progress/:id/notes` `{ text }`, `PATCH|DELETE /api/progress/:id/notes/:noteId` — manage notes.
@@ -130,6 +131,7 @@ The levels are one colour scale for scores and for content levels. Between thres
 - **Tree:** filter, expand state kept in localStorage, a `done/total` counter per folder.
   - Any node can be dragged to the board.
   - Dropping a card on the tree removes it from the board.
+- **Course marks** (violet, `--course`; independent of the progress colours): ★ and a stripe on course topics in the tree and the board, a stripe on their points, ★ with the number of course topics on eras and periods, a «Basic course» badge in the side panel. The server sets `course` on a course topic and its points (`conventions.md` → Course).
 - **Board:** two columns without headers, in progress on the left and complete on the right; each shows topic groups — a topic header followed by a separate card for each of its points that has that column's status.
   - A topic with some completed points appears in both columns. Its header is dimmed in Complete until the topic itself is complete.
   - Drag a header to move the whole topic; drag a card to move one point.
@@ -139,9 +141,10 @@ The levels are one colour scale for scores and for content levels. Between thres
   - A topic shows the union of its points' lists:
     - people and works are deduped by id;
     - `×N` marks an entry that appears in N points.
+  - Films above the score (`Films.tsx`): films of the node, its people and works: four sorts, the first 5 with «Show all»; hidden when there are none (`films.md` → Side panel).
   - Score at the bottom: a topic shows its score, a point its topic's, an era or period the sum of its topics. Hidden when no topic beneath has a test or answers.
 - **Tests page** (`TestsPage.tsx`): the "📝 Tests" button at the top right of the header opens `#/tests` (clicking again closes it).
-  - Setup: on the left, the program tree with only topics that have tests (no points); in the center, the chosen topics (initially empty). Drag a topic, period or era there to add its test topics; ✕ removes one; each row shows easy/medium/hard question counts. Tick the levels (Easy / Medium / Hard checkboxes, all by default; none leaves 0 questions, so only visual rounds), optionally tick «Only not yet answered right» (drops solved questions and match cards; a slot or round left empty is dropped; right answers in this session count at once, so Retry skips them), set the number of questions and of visual rounds (clamped to the max available) and press Start. The setup is kept in localStorage.
+  - Setup: on the left, the program tree with only topics that have tests (no points), tinted by score. Next to it, the column of in-progress topics (`TestPickColumn.tsx`, board order). Each row shows its path, ★ and a violet stripe for a course topic, and its score colour and points. Its «✓ Complete» button opens a second column with the complete topics; the open state is remembered. A column row is dragged or added with «+»; «+ All» adds every topic of the column that has a test. Topics without a test are faded and cannot be added; added ones show ✓. On the right are the chosen topics (initially empty, ★ for course topics). Drop a topic, period or era anywhere on this panel to add its test topics; ✕ removes one; each row shows easy/medium/hard question counts. Tick the levels (Easy / Medium / Hard checkboxes, all by default; none leaves 0 questions, so only visual rounds), optionally tick «Only not yet answered right» (drops solved questions and match cards; a slot or round left empty is dropped; right answers in this session count at once, so Retry skips them), set the number of questions and of visual rounds (clamped to the max available) and press Start. The setup is kept in localStorage.
   - Then the quiz block, then the visual block; a block with 0 items is skipped. "← Setup" returns to the setup.
 - **Quiz** (`TestPage.tsx`): each question shows its level badge and topic. Retry picks a new set with the same settings. "Next: Connections →" appears after Check when there are visual rounds.
   - Modes (toggle in the quiz header, kept in the setup): «Check at end» — answers are judged on Check; «Instant» — a question is judged and locked as soon as it's answered. Switching mid-quiz never unlocks a judged question.

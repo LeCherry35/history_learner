@@ -14,7 +14,12 @@
 
 - Facts for Middle Ages 3.9–4.23 (41 topics) are not written yet; progress is in `plan-middle-ages-facts-temp.md`.
 
+- Films: review the drafts; other eras; people missing from the program and so not linked (William Wallace, Robert the Bruce, Baldwin IV, Balian of Ibelin, Hamza, Margaret Beaufort). Films about Scotland are linked to periods, since there is no topic.
+
+- Course: deeper levels after `basic`; course-only filter, course progress and test; tests and facts for the course topics that have none.
+
 ## Decisions to keep in mind
+- The basic course was selected by AI from topic titles, not from their points; the list was approved by the user.
 - Middle Ages facts were written by AI from general knowledge. Topics 1.1–2.15 were reviewed by the model (`translation.md`); only some corrections were looked up in Wikipedia or Wikidata.
 - Progress is keyed by node ids: slugs frozen at the import, so rewording a title keeps the progress (`database.md`).
 - A topic is never auto-completed when all its points are done, so there is no bouncing when a topic is reopened.
