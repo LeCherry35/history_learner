@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Checkbox, CloseButton, NumberInput, SegmentedControl, Tooltip } from '@mantine/core';
-import { IconArrowLeft, IconCheck, IconPlayerPlay, IconStarFilled } from '@tabler/icons-react';
+import { IconArrowLeft, IconCheck, IconChevronRight, IconPlayerPlay, IconStarFilled } from '@tabler/icons-react';
 import { api, DRAG_TYPE } from '../api';
-import { TEST_LEVELS, type Answer, type MatchRound, type ProgramNode, type ProgressState, type Scores, type Status, type TestLevel, type TopicTest } from '../types';
-import { buildRounds, filterLevels, filterUnsolved, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
+import { TEST_LEVELS, type Answer, type MatchRound, type PointStats, type ProgramNode, type ProgressState, type Scores, type Status, type TestLevel, type TopicTest } from '../types';
+import { buildRounds, filterLevels, filterPoints, filterUnsolved, mergeWiki, pickQuestions, roundGroupCount, type LoadedTest, type MixedQuestion } from '../testMix';
 import { useLang } from '../i18n';
-import { topicsOf } from '../progress';
+import { colorScore, isWeakPoint, topicsOf } from '../progress';
+import ScoreDot, { PointCount } from './ScoreDot';
 import ExplorerTree from './ExplorerTree';
 import TestPage, { LevelBadge, type QuizMode } from './TestPage';
 import MatchTest from './MatchTest';
@@ -17,6 +18,7 @@ interface Props {
   index: Index;
   progress: ProgressState;
   scores: Scores;
+  pointStats: PointStats;
   /** Topic ids that have a test. */
   testIds: Set<string>;
   /** Saves judged answers for scoring. */
@@ -24,10 +26,12 @@ interface Props {
 }
 
 const SETUP_KEY = 'learner.testSetup';
-const DEFAULT_SETUP: Setup = { topics: [], levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end', unsolved: false, showDone: false };
+const DEFAULT_SETUP: Setup = { topics: [], skip: {}, levels: TEST_LEVELS, questions: 10, rounds: 3, mode: 'end', unsolved: false, showDone: false };
 
 interface Setup {
   topics: string[];
+  /** Topic id → its points left out of the test. */
+  skip: Record<string, string[]>;
   /** The Complete column is open. */
   showDone: boolean;
   levels: TestLevel[];
@@ -81,7 +85,58 @@ function topicsWith(status: Status, index: Index, progress: ProgressState): Prog
     .map(([id]) => index.get(id)!.node);
 }
 
-export default function TestsPage({ program, index, progress, scores, testIds, onAnswer: saveAnswers }: Props) {
+/** The points of a chosen topic with checkboxes: a dropped point's questions and boxes leave the test. */
+function PointPicker({ topic, test, pointStats, scores, skip, onChange }: {
+  topic: ProgramNode;
+  test?: TopicTest;
+  pointStats: PointStats;
+  scores: Scores;
+  skip: string[];
+  onChange: (skip: string[]) => void;
+}) {
+  const { t } = useLang();
+  const points = topic.children;
+  const count = (id: string) => test?.questions.filter((q) => q.points?.includes(id)).length ?? 0;
+  const weak = points.filter((p) => isWeakPoint(p, topic, pointStats, scores)).map((p) => p.id);
+  return (
+    <div className="point-picker">
+      <div className="point-picker-head">
+        <Button size="compact-xs" variant="subtle" color="gray" disabled={!skip.length} onClick={() => onChange([])}>
+          {t.pointsAll}
+        </Button>
+        <Tooltip label={t.pointsWeakHint}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="gray"
+            disabled={!weak.length}
+            onClick={() => onChange(points.filter((p) => !weak.includes(p.id)).map((p) => p.id))}
+          >
+            {t.pointsWeak}
+          </Button>
+        </Tooltip>
+      </div>
+      {points.map((p) => (
+        <Checkbox
+          key={p.id}
+          size="xs"
+          checked={!skip.includes(p.id)}
+          onChange={() => onChange(skip.includes(p.id) ? skip.filter((x) => x !== p.id) : [...skip, p.id])}
+          label={
+            <span className="point-pick-row">
+              <ScoreDot score={colorScore(p, topic, scores, pointStats)} />
+              <span className="label">{p.title}</span>
+              <PointCount stat={pointStats[p.id]} />
+              <span className="muted small" title={t.pointCountHint(count(p.id))}>{t.pointCount(count(p.id))}</span>
+            </span>
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function TestsPage({ program, index, progress, scores, pointStats, testIds, onAnswer: saveAnswers }: Props) {
   const { t: msg } = useLang();
   const [setup, setSetup] = useState<Setup>(loadSetup);
   const [tests, setTests] = useState<Record<string, TopicTest>>({});
@@ -90,8 +145,11 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
   const [phase, setPhase] = useState<Phase>('setup');
   const [questions, setQuestions] = useState<MixedQuestion[]>([]);
   const [rounds, setRounds] = useState<MatchRound[]>([]);
+  const [wiki, setWiki] = useState<Record<string, string>>({});
   const [run, setRun] = useState(0);
   const [solved, setSolved] = useState<Set<string>>(new Set());
+  /** Topics of the test whose points are shown. */
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     api.solved().then(
@@ -134,7 +192,8 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
 
   const chosen: LoadedTest[] = topics.filter((t) => tests[t.id]).map((t) => ({ ...tests[t.id], id: t.id }));
   const ready = chosen.length === topics.length && topics.length > 0;
-  const base = setup.unsolved ? filterUnsolved(chosen, solved) : chosen;
+  const pointed = filterPoints(chosen, setup.skip);
+  const base = setup.unsolved ? filterUnsolved(pointed, solved) : pointed;
   const leveled = filterLevels(base, setup.levels);
   const maxQuestions = leveled.reduce((n, t) => n + t.questions.length, 0);
   const maxRounds = roundGroupCount(leveled);
@@ -152,26 +211,62 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
   const picked = useMemo(() => new Set(setup.topics), [setup.topics]);
   const inProgress = useMemo(() => topicsWith('in_progress', index, progress), [index, progress]);
   const done = useMemo(() => topicsWith('complete', index, progress), [index, progress]);
-  const pickProps = { index, scores, testIds, picked, onAdd: (ids: string[]) => add(...ids) };
   const toggleDone = () => setSetup((s) => ({ ...s, showDone: !s.showDone }));
-  const remove = (id: string) => setSetup((s) => ({ ...s, topics: s.topics.filter((t) => t !== id) }));
+  const remove = (id: string) =>
+    setSetup((s) => {
+      const { [id]: _, ...skip } = s.skip;
+      return { ...s, topics: s.topics.filter((t) => t !== id), skip };
+    });
+  const pickProps = { index, scores, testIds, picked, onAdd: (ids: string[]) => add(...ids), onRemove: remove };
+  /** Sets the dropped points of a topic; none dropped removes the entry. */
+  const setSkip = (topicId: string, ids: string[]) =>
+    setSetup((s) => {
+      const { [topicId]: _, ...skip } = s.skip;
+      return { ...s, skip: ids.length ? { ...skip, [topicId]: ids } : skip };
+    });
+  const toggleOpen = (id: string) =>
+    setOpen((o) => {
+      const next = new Set(o);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const toggleLevel = (l: TestLevel) =>
     setSetup((s) => ({
       ...s,
       levels: s.levels.includes(l) ? s.levels.filter((x) => x !== l) : TEST_LEVELS.filter((x) => x === l || s.levels.includes(x)),
     }));
 
-  const start = () => {
+  /** Tests of the topics not in the test, loaded on demand: with the chosen ones, the source of noise cards for small visual rounds. */
+  const loadOthers = async (): Promise<TopicTest[]> => {
+    const ids = [...testIds].filter((id) => !picked.has(id));
+    const missing = ids.filter((id) => !tests[id]);
+    const loaded = await Promise.all(missing.map((id) => api.test(id).then((test) => [id, test] as const)));
+    if (loaded.length) setTests((all) => ({ ...all, ...Object.fromEntries(loaded) }));
+    const got = Object.fromEntries(loaded);
+    return ids.map((id) => tests[id] ?? got[id]).filter(Boolean);
+  };
+
+  const start = async () => {
+    let others: TopicTest[] = [];
+    if (rCount > 0) {
+      try {
+        others = await loadOthers();
+      } catch (e) {
+        setError(String(e)); // the rounds still work, only without noise cards
+      }
+    }
     const qs = pickQuestions(leveled, qCount);
-    const rs = buildRounds(leveled, rCount);
+    const rs = buildRounds(leveled, rCount, [...chosen, ...others]);
     setQuestions(qs);
     setRounds(rs);
+    setWiki(mergeWiki([...chosen, ...others]));
     setRun((r) => r + 1);
     setPhase(qs.length ? 'quiz' : 'match');
   };
 
   if (phase === 'match') {
-    return <MatchTest key={run} rounds={rounds} wiki={mergeWiki(chosen)} onBack={() => setPhase('setup')} onAnswer={onAnswer} />;
+    return <MatchTest key={run} rounds={rounds} wiki={wiki} onBack={() => setPhase('setup')} onAnswer={onAnswer} />;
   }
 
   if (phase === 'quiz') {
@@ -207,10 +302,12 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
         roots={roots}
         progress={progress}
         scores={scores}
+        pointStats={pointStats}
         tinted
         selectedId={null}
         onSelect={() => {}}
         hint={msg.testTreeHint}
+        picked={picked}
       />
       <TestPickColumn
         {...pickProps}
@@ -260,18 +357,51 @@ export default function TestsPage({ program, index, progress, scores, testIds, o
         <h2>{msg.testTopics}</h2>
         <div className={`test-drop${over ? ' over' : ''}`}>
           {topics.length ? (
-            topics.map((t) => (
-              <div key={t.id} className={`test-topic-row${t.course ? ' course' : ''}`}>
-                <span>
-                  {t.course && <span className="course-star" title={msg.course[t.course]}><IconStarFilled size={11} /></span>}
-                  {t.title}
-                </span>
-                <span className="muted">
-                  {tests[t.id] ? msg.testTopicCounts(levelCounts(tests[t.id]), tests[t.id].match?.rounds.length ?? 0) : '…'}
-                </span>
-                <CloseButton onClick={() => remove(t.id)} title={msg.remove} aria-label={msg.remove} />
-              </div>
-            ))
+            topics.map((t) => {
+              const test = pointed.find((x) => x.id === t.id);
+              // The pruned tree has no points: take the full topic.
+              const full = index.get(t.id)?.node ?? t;
+              const points = full.children;
+              const skip = setup.skip[t.id] ?? [];
+              const isOpen = open.has(t.id);
+              return (
+                <div key={t.id} className="test-topic">
+                  <div
+                    className={`test-topic-row${t.course ? ' course' : ''}${isOpen ? ' open' : ''}`}
+                    onClick={() => toggleOpen(t.id)}
+                    title={msg.pointsHint}
+                  >
+                    <span>
+                      <IconChevronRight size={12} className={`chevron${isOpen ? ' open' : ''}`} />
+                      {t.course && <span className="course-star" title={msg.course[t.course]}><IconStarFilled size={11} /></span>}
+                      {t.title}
+                    </span>
+                    <span className="muted">
+                      {test ? msg.testTopicCounts(levelCounts(test), test.match?.rounds.length ?? 0) : '…'}
+                      {skip.length > 0 && ` · ${msg.pointsOf(points.length - skip.length, points.length)}`}
+                    </span>
+                    <CloseButton
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        remove(t.id);
+                      }}
+                      title={msg.remove}
+                      aria-label={msg.remove}
+                    />
+                  </div>
+                  {isOpen && (
+                    <PointPicker
+                      topic={full}
+                      test={tests[t.id]}
+                      pointStats={pointStats}
+                      scores={scores}
+                      skip={skip}
+                      onChange={(ids) => setSkip(t.id, ids)}
+                    />
+                  )}
+                </div>
+              );
+            })
           ) : (
             <span className="muted">{msg.dropTopics}</span>
           )}

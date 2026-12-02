@@ -8,7 +8,7 @@ import { exportDir, exportProgress, restoreDb } from './dump.ts';
 import { indexProgram } from './parseProgram.ts';
 import { applyStatus, normalize } from './rules.ts';
 import { Store } from './store.ts';
-import { loadScores, recordAnswers, solvedItems } from './scores.ts';
+import { loadScores, pointStats, recordAnswers, solvedItems } from './scores.ts';
 import { LANGS, type Answer, type Lang, type Status } from '../src/types.ts';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,6 +116,11 @@ app.get('/api/tests/:id', (req, res) => {
 /** Topic id → points. */
 app.get('/api/scores', (_req, res) => {
   res.json(loadScores(db));
+});
+
+/** Point id → answers on its questions and cards. */
+app.get('/api/points/stats', (_req, res) => {
+  res.json(pointStats(db));
 });
 
 /** Ids of questions and match cards answered right. */

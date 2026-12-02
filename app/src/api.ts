@@ -1,4 +1,4 @@
-import type { Answer, Film, Lang, ProgramNode, ProgressState, RandomFact, Scores, Status, TopicTest } from './types';
+import type { Answer, Film, Lang, PointStats, ProgramNode, ProgressState, RandomFact, Scores, Status, TopicTest } from './types';
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -28,6 +28,7 @@ export const api = {
   randomFact: () => request<RandomFact>('GET', '/api/facts/random'),
   test: (topicId: string) => request<TopicTest>('GET', `/api/tests/${encodeURIComponent(topicId)}`),
   scores: () => request<Scores>('GET', '/api/scores'),
+  pointStats: () => request<PointStats>('GET', '/api/points/stats'),
   solved: () => request<string[]>('GET', '/api/answers/solved'),
   answer: (answers: Answer[]) => request<Scores>('POST', '/api/answers', { answers }),
 };

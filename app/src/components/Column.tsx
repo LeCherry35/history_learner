@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { DRAG_TYPE } from '../api';
 import { topicIdOf, type Index } from '../App';
-import type { ProgressState, Scores, Status } from '../types';
+import type { PointStats, ProgressState, Scores, Status } from '../types';
 import type { Group } from './Board';
 import { useLang } from '../i18n';
 import TopicGroup from './TopicGroup';
@@ -12,12 +12,13 @@ interface Props {
   index: Index;
   progress: ProgressState;
   scores: Scores;
+  pointStats: PointStats;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onDrop: (id: string, order: number) => void;
 }
 
-export default function Column({ status, groups, index, progress, scores, selectedId, onSelect, onDrop }: Props) {
+export default function Column({ status, groups, index, progress, scores, pointStats, selectedId, onSelect, onDrop }: Props) {
   const { t } = useLang();
   const listRef = useRef<HTMLDivElement>(null);
   /** Group index before which the dragged item would be inserted; null when not dragging over. */
@@ -77,6 +78,7 @@ export default function Column({ status, groups, index, progress, scores, select
               entry={index.get(g.topic.id)!}
               progress={progress}
               scores={scores}
+              pointStats={pointStats}
               selectedId={selectedId}
               onSelect={onSelect}
             />

@@ -4,12 +4,12 @@
  *   tests-add.ts <topicId> <file.json> [--dry]
  * File:
  *   {
- *     "questions": [{ "level": "easy", "q": "…", "options": ["…", "…", "…", "…"], "answer": 0, "explain": "…" }],
- *     "rounds": [{ "kind": "dates", "slots": [{ "level": "easy", "label": "1066", "answers": ["…"] }] }],
+ *     "questions": [{ "level": "easy", "q": "…", "options": ["…", "…", "…", "…"], "answer": 0, "explain": "…", "points": [2] }],
+ *     "rounds": [{ "kind": "dates", "slots": [{ "level": "easy", "label": "1066", "answers": ["…"], "points": [1, 3] }] }],
  *     "wiki": { "card or slot text": "English Wikipedia title" },
  *     "levels": { "<existing slot id>": "easy" }
  *   }
- * Every section is optional. Everything is checked first; nothing is written if anything is wrong.
+ * `points`: 1–3 numbers of the topic's points (`--show` numbers them; `tests.md` → Points). Every section is optional. Everything is checked first; nothing is written if anything is wrong.
  * Rules: `docs/tests.md`. Afterwards: `npm run db:check`, `npm run db:export`.
  */
 import fs from 'node:fs';
@@ -17,10 +17,11 @@ import { defaultDbFile, openDb, SOURCE, transaction } from '../server/db.ts';
 import { isKind } from '../src/testMix.ts';
 import { TEST_LEVELS, type TestLevel } from '../src/types.ts';
 import { ru } from '../src/i18n/ru.ts';
+import { pointIds, topicPoints } from './points.ts';
 
-interface Slot { level: TestLevel; label: string; answers: string[] }
+interface Slot { level: TestLevel; label: string; answers: string[]; points: number[] }
 interface Input {
-  questions?: { level: TestLevel; q: string; options: string[]; answer: number; explain: string }[];
+  questions?: { level: TestLevel; q: string; options: string[]; answer: number; explain: string; points: number[] }[];
   rounds?: { kind: string; slots: Slot[] }[];
   wiki?: Record<string, string>;
   levels?: Record<string, TestLevel>;
@@ -43,9 +44,9 @@ if (file === '--show') {
   // What to read before writing: the topic's points, people and works, and its current test.
   const text = (table: string, id: string, lang: string) => all(`SELECT * FROM ${table} WHERE id = ? AND lang = ?`, id, lang)[0];
   const nodes = all('SELECT id FROM node WHERE id = ? OR parent_id = ? ORDER BY parent_id IS NOT NULL, pos', topicId, topicId);
-  for (const { id } of nodes) {
+  for (const [n, { id }] of nodes.entries()) {
     const t = text('node_text', id, 'ru') ?? text('node_text', id, 'en');
-    console.log(`\n## ${t.title}${t.intro ? `\n${t.intro}` : ''}`);
+    console.log(`\n## ${n ? `${n}. ` : ''}${t.title}${t.intro ? `\n${t.intro}` : ''}`);
     for (const b of JSON.parse(t.bullets)) console.log(`- ${b}`);
     const people = all(
       "SELECT COALESCE(r.name, e.name) n, p.type FROM node_person p JOIN person_text e ON e.id = p.person_id AND e.lang = 'en' LEFT JOIN person_text r ON r.id = p.person_id AND r.lang = 'ru' WHERE p.node_id = ? ORDER BY p.pos",
@@ -81,6 +82,10 @@ const blank = (s: unknown) => typeof s !== 'string' || !s.trim();
 
 for (const k of Object.keys(input)) if (!['questions', 'rounds', 'wiki', 'levels'].includes(k)) errors.push(`unknown section ${k}`);
 
+const points = topicPoints(db, topicId);
+const qPoints: string[][] = [];
+const sPoints: string[][][] = [];
+
 // Questions
 const known = new Set(
   all('SELECT t.q FROM question q JOIN question_text t ON t.id = q.id AND t.lang = ? WHERE q.topic_id = ?', src, topicId).map((r) => r.q.trim()),
@@ -96,6 +101,7 @@ questions.forEach((q, n) => {
   if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) errors.push(`${at}: answer must be 0–3`);
   if (known.has(q.q?.trim())) errors.push(`${at}: the topic already has "${q.q}"`);
   known.add(q.q?.trim());
+  qPoints.push(pointIds(q.points, points, at, errors));
 });
 
 // Rounds
@@ -105,8 +111,10 @@ rounds.forEach((r, n) => {
   if (!isKind(r.kind)) errors.push(`${at}: kind "${r.kind}"`);
   if (!Array.isArray(r.slots) || !r.slots.length) errors.push(`${at}: no slots`);
   const seen = new Set<string>();
+  sPoints.push([]);
   for (const [k, s] of (r.slots ?? []).entries()) {
     const where = `${at} slot ${k + 1}`;
+    sPoints[n].push(pointIds(s.points, points, where, errors));
     if (!isLevel(s.level)) errors.push(`${where}: level "${s.level}"`);
     if (blank(s.label)) errors.push(`${where}: no label`);
     if (r.kind === 'dates' && !/^(ок\. )?\d{1,4}( ?(–|-) ?\d{1,4})?( до н\. э\.)?$/.test(s.label)) errors.push(`${where}: "${s.label}" is not a year`);
@@ -161,12 +169,13 @@ if (dry) {
   transaction(db, () => {
     const qid = nextId('question', 'q');
     let qPos = nextPos('question');
-    for (const q of questions) {
+    for (const [n, q] of questions.entries()) {
       const id = qid();
       db.prepare('INSERT INTO question VALUES (?, ?, ?, ?, ?)').run(id, topicId, qPos++, q.level, q.answer);
       db.prepare("INSERT INTO question_text (id, lang, q, options, explain, status) VALUES (?, ?, ?, ?, ?, 'draft')").run(
         id, src, q.q.trim(), JSON.stringify(q.options.map((o) => o.trim())), q.explain.trim(),
       );
+      for (const p of qPoints[n]) db.prepare('INSERT INTO question_point VALUES (?, ?)').run(id, p);
     }
     const rid = nextId('match_round', 'r');
     const mid = nextId('match_item', 'm');
@@ -179,13 +188,14 @@ if (dry) {
       db.prepare("INSERT INTO match_item_text (id, lang, text, status) VALUES (?, ?, ?, 'draft')").run(id, src, text);
       return id;
     };
-    for (const r of rounds) {
+    for (const [n, r] of rounds.entries()) {
       const id = rid();
       const kind = ru.kinds[r.kind as keyof typeof ru.kinds];
       db.prepare('INSERT INTO match_round VALUES (?, ?, ?, ?)').run(id, topicId, rPos++, r.kind);
       db.prepare("INSERT INTO match_round_text (id, lang, title, hint, status) VALUES (?, ?, ?, ?, 'draft')").run(id, src, kind.title, kind.hint);
       r.slots.forEach((s, k) => {
         const slot = item(id, null, k, s.label, s.level);
+        for (const p of sPoints[n][k]) db.prepare('INSERT INTO match_item_point VALUES (?, ?)').run(slot, p);
         s.answers.forEach((a, c) => item(id, slot, c, a, null));
       });
     }

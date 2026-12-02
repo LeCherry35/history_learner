@@ -29,7 +29,7 @@ interface RoundState {
 }
 
 function newRound(r: MatchRound): RoundState {
-  const cards = shuffle(r.slots.flatMap((s) => s.answers));
+  const cards = shuffle([...r.slots.flatMap((s) => s.answers), ...(r.decoys ?? [])]);
   return { cards, place: Object.fromEntries(cards.map((c) => [c, POOL])), checked: false };
 }
 
@@ -110,6 +110,7 @@ export default function MatchTest({ rounds, wiki, onBack, onAnswer }: Props) {
   const st = states[Math.min(idx, rounds.length - 1)];
   const tr = (text: string) => trText(round.tr, lang, text);
   const total = totalOf(round);
+  /** Placed cards, noise cards included: a noise card in a box is a wrong answer. */
   const placedCount = st.cards.filter((c) => st.place[c] !== POOL).length;
 
   const update = (fn: (s: RoundState) => RoundState) =>

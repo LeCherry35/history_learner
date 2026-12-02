@@ -5,7 +5,7 @@ SQLite is the source of all content and progress: `app/data/learner.db` (git-ign
 `programm/`, `tests/`, `facts/`, `entities/`, `i18n/` and `app/data/progress.json` are the files it was imported from. The app no longer reads them; editing them changes nothing.
 
 ## Model
-- Entities: `node` (era → period → topic → point), `person`, `work`, `question`, `match_round`, `match_item` (slots and cards; a slot has a `level`, schema version 5), `fact`, `film` (`films.md`).
+- Entities: `node` (era → period → topic → point), `person`, `work`, `question`, `match_round`, `match_item` (slots and cards; a slot has a `level`), `question_point` and `match_item_point` (the points a question or slot tests, schema version 6), `fact`, `film` (`films.md`).
 - `course_topic` — topics of the course with their level (`conventions.md` → Course). Content, so it is exported.
 - Ids are permanent and don't follow the text.
 - Texts are in `<entity>_text`, one row per language. Source language: program, people and works EN; tests, facts and films RU.
@@ -27,6 +27,7 @@ SQLite is the source of all content and progress: `app/data/learner.db` (git-ign
 - `scripts/course.ts list` / `set <level> <file> [--dry]` — shows or replaces the topics of a course level; a line of the file is `03 1.6` (era, topic number). Export afterwards.
 - `scripts/films.ts` — adds and updates films (`films.md`).
 - `scripts/tests-add.ts <topicId> <file> [--dry]` — adds questions and visual rounds to a topic and sets levels of its slots (`tests.md` → How to add).
+- `scripts/tests-points.ts <topicId> --show | <file> [--dry]` — ties the questions and slots of a topic to its points (`tests.md` → Points). `db:check` counts items with points and errors on a point of another topic.
 - `scripts/db-import-legacy.ts` — the one-time import with reconciliation; never overwrites a database.
 - `npm run dev:demo` / `npm run demo:reset` — the demo database `app/data/demo.db` (`app.md` → Scores).
 - `DB_FILE` opens another database (it is never auto-exported); `EXPORT_DIR` changes the directory for the commands.

@@ -156,6 +156,21 @@ CREATE TABLE match_item_text (
   PRIMARY KEY (id, lang)
 ) STRICT;
 
+-- Points of its topic a question or a slot tests; a card takes the points of its slot.
+CREATE TABLE question_point (
+  question_id TEXT NOT NULL REFERENCES question(id) ON DELETE CASCADE,
+  point_id    TEXT NOT NULL REFERENCES node(id),
+  PRIMARY KEY (question_id, point_id)
+) STRICT;
+CREATE INDEX question_point_point ON question_point(point_id);
+
+CREATE TABLE match_item_point (
+  item_id  TEXT NOT NULL REFERENCES match_item(id) ON DELETE CASCADE, -- slots only
+  point_id TEXT NOT NULL REFERENCES node(id),
+  PRIMARY KEY (item_id, point_id)
+) STRICT;
+CREATE INDEX match_item_point_point ON match_item_point(point_id);
+
 -- Facts
 CREATE TABLE fact (
   id       TEXT PRIMARY KEY,         -- 'f1', …

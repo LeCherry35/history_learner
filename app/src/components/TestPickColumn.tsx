@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ActionIcon, Button, Tooltip } from '@mantine/core';
-import { IconCheck, IconPlus, IconStarFilled } from '@tabler/icons-react';
+import { IconMinus, IconPlus, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
 import type { Index } from '../App';
 import type { ProgramNode, Scores } from '../types';
@@ -18,13 +18,14 @@ interface Props {
   /** Topic ids already in the test. */
   picked: Set<string>;
   onAdd: (ids: string[]) => void;
+  onRemove: (id: string) => void;
   empty: string;
   /** Extra buttons in the head. */
   actions?: ReactNode;
 }
 
 /** A column of topics (in progress or complete) to drag or add into the test. */
-export default function TestPickColumn({ title, topics, index, scores, testIds, picked, onAdd, empty, actions }: Props) {
+export default function TestPickColumn({ title, topics, index, scores, testIds, picked, onAdd, onRemove, empty, actions }: Props) {
   const { t } = useLang();
   const addable = topics.filter((n) => testIds.has(n.id) && !picked.has(n.id)).map((n) => n.id);
 
@@ -74,7 +75,9 @@ export default function TestPickColumn({ title, topics, index, scores, testIds, 
                 {!hasTest ? (
                   <span className="muted small">{t.noTest}</span>
                 ) : isPicked ? (
-                  <span className="picked-mark" title={t.inTest}><IconCheck size={14} stroke={2.25} /></span>
+                  <ActionIcon size="sm" color={tint ? 'dark' : 'gray'} title={t.remove} aria-label={t.remove} onClick={() => onRemove(n.id)}>
+                    <IconMinus size={14} />
+                  </ActionIcon>
                 ) : (
                   <ActionIcon size="sm" color={tint ? 'dark' : 'gray'} title={t.add} aria-label={t.add} onClick={() => onAdd([n.id])}>
                     <IconPlus size={14} />

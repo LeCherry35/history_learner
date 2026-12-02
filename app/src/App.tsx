@@ -3,7 +3,7 @@ import { Button, SegmentedControl } from '@mantine/core';
 import { IconChecklist } from '@tabler/icons-react';
 import { api } from './api';
 import { useLang } from './i18n';
-import { LANGS, type Answer, type Lang, type Film, type ProgramNode, type ProgressState, type Scores, type Status } from './types';
+import { LANGS, type Answer, type Lang, type Film, type ProgramNode, type PointStats, type ProgressState, type Scores, type Status } from './types';
 import ExplorerTree from './components/ExplorerTree';
 import Board from './components/Board';
 import NotesPanel from './components/NotesPanel';
@@ -51,6 +51,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [testIds, setTestIds] = useState<Set<string>>(new Set());
   const [scores, setScores] = useState<Scores>({});
+  const [pointStats, setPointStats] = useState<PointStats>({});
   const [testsOpen, setTestsOpen] = useState(onTestsPage);
 
   useEffect(() => {
@@ -65,10 +66,11 @@ export default function App() {
 
   const reload = useCallback(async () => {
     try {
-      const [s, ids, sc] = await Promise.all([api.progress(), api.tests(), api.scores()]);
+      const [s, ids, sc, ps] = await Promise.all([api.progress(), api.tests(), api.scores(), api.pointStats()]);
       setProgress(s);
       setTestIds(new Set(ids));
       setScores(sc);
+      setPointStats(ps);
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -111,7 +113,14 @@ export default function App() {
   const move = (id: string, status: Status | null, order?: number) => run(() => api.move(id, status, order));
 
   const answer = (answers: Answer[]) => {
-    if (answers.length) api.answer(answers).then(setScores, (e) => setError(String(e)));
+    if (!answers.length) return;
+    api
+      .answer(answers)
+      .then(async (sc) => {
+        setScores(sc);
+        setPointStats(await api.pointStats());
+      })
+      .catch((e) => setError(String(e)));
   };
 
   /** Removing a point from the board removes its whole topic (a point can't be "not started" alone). */
@@ -150,25 +159,27 @@ export default function App() {
       </header>
       <FactPopup />
       {testsOpen ? (
-        <TestsPage program={program} index={index} progress={progress} scores={scores} testIds={testIds} onAnswer={answer} />
+        <TestsPage program={program} index={index} progress={progress} scores={scores} pointStats={pointStats} testIds={testIds} onAnswer={answer} />
       ) : (
       <div className="main">
         <ExplorerTree
           roots={program}
           progress={progress}
           scores={scores}
+          pointStats={pointStats}
           tinted
           selectedId={selectedId}
           onSelect={setSelectedId}
           onDropBack={removeFromBoard}
         />
-        <Board index={index} progress={progress} scores={scores} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
+        <Board index={index} progress={progress} scores={scores} pointStats={pointStats} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
         {selected && (
           <NotesPanel
             key={selected.node.id}
             entry={selected}
             progress={progress}
             scores={scores}
+            pointStats={pointStats}
             testIds={testIds}
             films={films}
             onSelect={setSelectedId}

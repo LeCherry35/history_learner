@@ -11,7 +11,7 @@ export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
 /** Language the content of a table is written in; the other languages are translations of it. */
 export const SOURCE = { program: 'en', content: 'ru' } as const satisfies Record<string, Lang>;
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 /** Upgrades of an existing database: version → SQL that brings it there from the previous one. */
 const MIGRATIONS: Record<number, string> = {
   2: `CREATE TABLE answer (
@@ -110,6 +110,18 @@ const MIGRATIONS: Record<number, string> = {
   ) STRICT;`,
   5: `ALTER TABLE match_item ADD COLUMN level TEXT CHECK (level IN ('easy', 'medium', 'hard'));
   UPDATE match_item SET level = 'medium' WHERE slot_id IS NULL;`,
+  6: `CREATE TABLE question_point (
+    question_id TEXT NOT NULL REFERENCES question(id) ON DELETE CASCADE,
+    point_id    TEXT NOT NULL REFERENCES node(id),
+    PRIMARY KEY (question_id, point_id)
+  ) STRICT;
+  CREATE INDEX question_point_point ON question_point(point_id);
+  CREATE TABLE match_item_point (
+    item_id  TEXT NOT NULL REFERENCES match_item(id) ON DELETE CASCADE,
+    point_id TEXT NOT NULL REFERENCES node(id),
+    PRIMARY KEY (item_id, point_id)
+  ) STRICT;
+  CREATE INDEX match_item_point_point ON match_item_point(point_id);`,
 };
 
 export function openDb(file: string): DatabaseSync {
@@ -349,6 +361,16 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
     for (const { id } of items) add(i(id), i(id, lang));
   }
 
+  const pointsOf = new Map<string, string[]>();
+  const tag = (rows: Row[]) => rows.forEach((x) => pointsOf.set(x.id, [...(pointsOf.get(x.id) ?? []), x.point_id]));
+  tag(all(db, 'SELECT p.question_id AS id, p.point_id FROM question_point p JOIN question q ON q.id = p.question_id JOIN node n ON n.id = p.point_id WHERE q.topic_id = ? ORDER BY n.pos', topicId));
+  tag(all(
+    db,
+    'SELECT p.item_id AS id, p.point_id FROM match_item_point p JOIN match_item i ON i.id = p.item_id JOIN match_round r ON r.id = i.round_id JOIN node n ON n.id = p.point_id WHERE r.topic_id = ? ORDER BY n.pos',
+    topicId,
+  ));
+  const points = (id: string) => (pointsOf.has(id) ? { points: pointsOf.get(id)! } : {});
+
   const wiki = Object.fromEntries(items.filter((x) => x.wiki).map((x) => [i(x.id), x.wiki]));
   return {
     title: nodeTitle(db, topicId, src) ?? topicId,
@@ -359,6 +381,7 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
       options: JSON.parse(q(x.id).options),
       answer: x.answer,
       ...(q(x.id).explain && { explain: q(x.id).explain }),
+      ...points(x.id),
     })),
     ...(rounds.length && {
       match: {
@@ -370,7 +393,7 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
             .filter((s) => s.round_id === x.id && !s.slot_id)
             .map((s) => {
               const cards = items.filter((c) => c.slot_id === s.id);
-              return { label: i(s.id), level: (s.level ?? 'medium') as TestLevel, answers: cards.map((c) => i(c.id)), ids: cards.map((c) => c.id) };
+              return { label: i(s.id), level: (s.level ?? 'medium') as TestLevel, answers: cards.map((c) => i(c.id)), ids: cards.map((c) => c.id), ...points(s.id) };
             }),
         })),
         ...(Object.keys(wiki).length && { wiki }),

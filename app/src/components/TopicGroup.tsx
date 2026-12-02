@@ -2,9 +2,9 @@ import type { DragEvent } from 'react';
 import { IconNotes, IconStarFilled } from '@tabler/icons-react';
 import { DRAG_TYPE } from '../api';
 import type { IndexEntry } from '../App';
-import type { ProgressState, Scores, Status } from '../types';
+import type { PointStats, ProgressState, Scores, Status } from '../types';
 import { useLang } from '../i18n';
-import { colorScore } from '../progress';
+import { colorScore, levelColor } from '../progress';
 import type { Group } from './Board';
 import ScoreDot from './ScoreDot';
 
@@ -14,6 +14,7 @@ interface Props {
   entry: IndexEntry;
   progress: ProgressState;
   scores: Scores;
+  pointStats: PointStats;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -30,10 +31,9 @@ function NoteCount({ n }: { n: number }) {
 }
 
 /** A topic header with the topic's points that belong to this column. */
-export default function TopicGroup({ group, column, entry, progress, scores, selectedId, onSelect }: Props) {
+export default function TopicGroup({ group, column, entry, progress, scores, pointStats, selectedId, onSelect }: Props) {
   const { t } = useLang();
   const { topic, points } = group;
-  // Points have no scores of their own yet, so they show the topic's.
   const score = colorScore(topic, null, scores);
   const topicStatus = progress.items[topic.id]?.status;
   const total = topic.children.length;
@@ -51,7 +51,9 @@ export default function TopicGroup({ group, column, entry, progress, scores, sel
       >
         <div className="crumbs">{entry.path.slice(1).join(' › ') || entry.path.join(' › ')}</div>
         <div className="group-title">
-          {topic.course && <span className="course-star" title={t.course[topic.course]}><IconStarFilled size={11} /></span>}
+          {topic.course && (
+            <span className="course-star" style={{ color: levelColor(score) }} title={t.course[topic.course]}><IconStarFilled size={11} /></span>
+          )}
           <span className="label">{topic.title}</span>
           <NoteCount n={progress.items[topic.id]?.notes.length ?? 0} />
           {total > 0 && <span className="counter">{done}/{total}</span>}
@@ -65,7 +67,7 @@ export default function TopicGroup({ group, column, entry, progress, scores, sel
           onDragStart={dragStart(p.id)}
           onClick={() => onSelect(p.id)}
         >
-          <ScoreDot score={score} />
+          <ScoreDot score={colorScore(p, topic, scores, pointStats)} />
           <span className="point-title">{p.title}</span>
           <NoteCount n={progress.items[p.id]?.notes.length ?? 0} />
         </div>

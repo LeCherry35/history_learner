@@ -322,7 +322,16 @@ a:hover { text-decoration-color: currentColor; }
 .test-pick-row.scored .course-star, .test-pick-row.scored .crumbs { color: inherit; }
 .test-pick-row.scored .crumbs { opacity: 0.7; }
 .test-pick-row.no-test { cursor: default; opacity: 0.5; }
-.test-pick-row.picked { opacity: 0.6; }
+/* A topic already in the test: outlined in the columns and the tree. */
+.test-pick-row.picked, .tree-row.picked { box-shadow: inset 0 0 0 2px var(--accent); }
+.tree-row .picked-mark { padding: 0; }
+.tree-row.scored .picked-mark { color: inherit; }
+.picked-count {
+  display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; font-size: 11px; font-weight: 600;
+  font-variant-numeric: tabular-nums; padding: 0 5px; border-radius: 999px; line-height: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text);
+}
+.tree-row.scored .picked-count { color: inherit; }
 .test-pick-line { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .test-pick-line .label { flex: 1; }
 .test-pick-line .small { font-size: 11px; font-weight: 400; }
@@ -340,6 +349,23 @@ a:hover { text-decoration-color: currentColor; }
   border: 1px solid var(--border); border-radius: var(--radius);
 }
 .test-topic-row > span:first-child { flex: 1; display: flex; align-items: center; gap: 6px; }
+/* Overrides the quiz's `.test-topic` (a centred line), which shares the class name. */
+.test-drop .test-topic { flex-shrink: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-bottom: 0; }
+.test-topic-row { cursor: pointer; }
+.test-topic-row:hover { background: var(--hover); }
+.test-topic-row.open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* Points of a chosen topic, under its row */
+.point-picker {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px;
+  border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius) var(--radius);
+}
+.point-picker-head { display: flex; gap: 4px; }
+.point-pick-row { display: flex; align-items: center; gap: 6px; }
+.point-pick-row .label { flex: 1; }
+.point-pick-row .small { font-size: 11px; white-space: nowrap; }
+.point-count { font-size: 11px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.point-stat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.notes-panel h3.section-head { align-items: center; justify-content: space-between; }
 .test-options { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
 .test-levels { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .test-counts { display: flex; gap: 24px; flex-wrap: wrap; }

@@ -18,6 +18,7 @@ const CONTENT: Record<string, string> = {
   question: 'id', question_text: 'id, lang',
   match_round: 'id', match_round_text: 'id, lang',
   match_item: 'id', match_item_text: 'id, lang',
+  question_point: 'question_id, point_id', match_item_point: 'item_id, point_id',
   fact: 'id', fact_text: 'id, lang',
   film: 'id', film_text: 'id, lang', film_source: 'film_id, pos',
   film_node: 'film_id, node_id', film_person: 'film_id, person_id, role', film_work: 'film_id, work_id, relation',

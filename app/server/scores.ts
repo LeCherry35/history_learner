@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Answer, Scores, TestLevel } from '../src/types.ts';
+import type { Answer, PointStats, Scores, TestLevel } from '../src/types.ts';
 import { PROGRESS } from '../src/progress/config.ts';
 import { transaction } from './db.ts';
 
@@ -10,6 +10,31 @@ const WRONG = PROGRESS.points.wrong;
 export const loadScores = (db: DatabaseSync): Scores =>
   Object.fromEntries(
     db.prepare('SELECT topic_id, SUM(points) AS points FROM answer GROUP BY topic_id').all().map((r) => [r.topic_id, r.points]),
+  );
+
+/**
+ * Answers per point: questions through `question_point`, cards through the points of their slot.
+ * An item of k points gives each 1/k of its answer points, so the points of a topic sum to its score.
+ */
+export const pointStats = (db: DatabaseSync): PointStats =>
+  Object.fromEntries(
+    db
+      .prepare(
+        `WITH tied (item_id, point_id, k) AS (
+          SELECT question_id, point_id, COUNT(*) OVER (PARTITION BY question_id) FROM question_point
+          UNION ALL
+          SELECT c.id, p.point_id, COUNT(*) OVER (PARTITION BY c.id)
+          FROM match_item_point p JOIN match_item c ON c.slot_id = p.item_id
+        )
+        SELECT t.point_id,
+          COUNT(DISTINCT t.item_id) AS total,
+          COUNT(DISTINCT CASE WHEN a.correct = 1 THEN t.item_id END) AS solved,
+          COALESCE(SUM(a.points * 1.0 / t.k), 0) AS score
+        FROM tied t LEFT JOIN answer a ON a.item_id = t.item_id
+        GROUP BY t.point_id`,
+      )
+      .all()
+      .map((r) => [r.point_id, { total: r.total, solved: r.solved, score: r.score }]),
   );
 
 /** Ids of items that have been answered right. */

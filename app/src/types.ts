@@ -98,7 +98,17 @@ export interface MatchRound {
   title: string;
   hint?: string;
   /** A box; its capacity is the number of answers. Cards are all answers of the round. */
-  slots: { label: string; level: TestLevel; answers: string[]; /** Card ids, parallel to `answers`. */ ids: string[] }[];
+  slots: {
+    label: string;
+    level: TestLevel;
+    answers: string[];
+    /** Card ids, parallel to `answers`. */
+    ids: string[];
+    /** Point ids of the topic the slot tests; its cards take them too. */
+    points?: string[];
+  }[];
+  /** Noise cards from other topics: they fit no slot, have no ids and are never sent. */
+  decoys?: string[];
   tr?: TopicTest['tr'];
 }
 
@@ -114,6 +124,8 @@ export interface TestQuestion {
   /** Index of the correct option. */
   answer: number;
   explain?: string;
+  /** Point ids of the topic the question tests. */
+  points?: string[];
 }
 
 export type Status ='in_progress' | 'complete';
@@ -146,6 +158,19 @@ export interface Answer {
 
 /** Topic id → points. */
 export type Scores = Record<string, number>;
+
+/** Answers on the items (questions and cards) tied to a point. */
+export interface PointStat {
+  /** Items tied to the point. */
+  total: number;
+  /** Items answered right. */
+  solved: number;
+  /** Answer points; an item of k points gives each 1/k of its points. */
+  score: number;
+}
+
+/** Point id → its stats; points without tied items are absent. */
+export type PointStats = Record<string, PointStat>;
 
 export interface RandomFact {
   topicId: string;

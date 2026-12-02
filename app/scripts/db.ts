@@ -86,6 +86,15 @@ if (cmd === 'export') {
   for (const r of all('SELECT id FROM film WHERE id NOT IN (SELECT film_id FROM film_source)')) errors.push(`film ${r.id}: no source`);
   for (const r of all("SELECT id FROM film WHERE accuracy IS NOT NULL AND genre <> 'historical'")) errors.push(`film ${r.id}: accuracy is for historical films only`);
   for (const r of all("SELECT f.id, t.lang FROM film f JOIN film_text t USING (id) WHERE (f.accuracy IS NULL) <> (t.accuracy_note IS NULL) AND f.genre = 'historical'")) errors.push(`film ${r.id} ${r.lang}: accuracy and its note go together`);
+  // Points of questions and slots: a point of the item's own topic; untagged items are counted, not errors.
+  for (const r of all(`SELECT p.question_id AS id, p.point_id FROM question_point p JOIN question q ON q.id = p.question_id
+    JOIN node n ON n.id = p.point_id WHERE n.parent_id <> q.topic_id OR n.level <> 'point'`)) errors.push(`question ${r.id}: ${r.point_id} is not a point of its topic`);
+  for (const r of all(`SELECT p.item_id AS id, p.point_id FROM match_item_point p JOIN match_item i ON i.id = p.item_id
+    JOIN match_round m ON m.id = i.round_id JOIN node n ON n.id = p.point_id WHERE n.parent_id <> m.topic_id OR n.level <> 'point'`)) errors.push(`slot ${r.id}: ${r.point_id} is not a point of its topic`);
+  for (const r of all('SELECT item_id FROM match_item_point p JOIN match_item i ON i.id = p.item_id WHERE i.slot_id IS NOT NULL')) errors.push(`card ${r.item_id}: points go on its slot`);
+  const [{ q, qt }] = all('SELECT count(DISTINCT question.id) q, count(DISTINCT p.question_id) qt FROM question LEFT JOIN question_point p ON p.question_id = question.id');
+  const [{ s, st }] = all('SELECT count(DISTINCT i.id) s, count(DISTINCT p.item_id) st FROM match_item i LEFT JOIN match_item_point p ON p.item_id = i.id WHERE i.slot_id IS NULL');
+  console.log(`questions with points: ${qt} / ${q}; slots with points: ${st} / ${s}`);
   for (const r of all('PRAGMA foreign_key_check')) errors.push(`${r.table}: broken link to ${r.parent}`);
   const only = args[0];
   if (only) missing.filter((m) => m.includes(only)).forEach((m) => console.log(`  missing ${m}`));

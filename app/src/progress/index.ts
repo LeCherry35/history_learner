@@ -1,6 +1,6 @@
 /** Progress colours and calculations; every place that shows progress uses these, with settings from `config.ts`. */
 import type { CSSProperties } from 'react';
-import type { ProgramNode, Scores } from '../types';
+import type { PointStats, ProgramNode, Scores } from '../types';
 import { PROGRESS, type Oklch } from './config';
 
 export { PROGRESS } from './config';
@@ -67,9 +67,26 @@ export function nodeScore(node: ProgramNode, scores: Scores): NodeScore | undefi
   return { sum, avg: sum / topics.length };
 }
 
-/** Score that colours a node: a point takes its topic's (no own scores yet), others their average; 0 without answers. */
-export const colorScore = (node: ProgramNode, parent: ProgramNode | null, scores: Scores) =>
-  nodeScore(node.level === 'point' && parent ? parent : node, scores)?.avg ?? 0;
+/**
+ * Score that colours a point: its own score × N, N the points of its topic that have tests; so the level thresholds
+ * of a point are the topic's divided by N, and the average over the points is the topic's score.
+ * Undefined for a point without tests.
+ */
+export function pointScore(point: ProgramNode, topic: ProgramNode, stats: PointStats): number | undefined {
+  const stat = stats[point.id];
+  if (!stat) return undefined;
+  return stat.score * topic.children.filter((c) => stats[c.id]).length;
+}
+
+/** A point with tests whose score is below its topic's average. */
+export const isWeakPoint = (point: ProgramNode, topic: ProgramNode, stats: PointStats, scores: Scores) =>
+  (pointScore(point, topic, stats) ?? Infinity) < (scores[topic.id] ?? 0);
+
+/** Score that colours a node: a point its own (its topic's without point stats), others their average; 0 without answers. */
+export function colorScore(node: ProgramNode, parent: ProgramNode | null, scores: Scores, stats?: PointStats) {
+  if (node.level === 'point' && parent) return (stats ? pointScore(node, parent, stats) : nodeScore(parent, scores)?.avg) ?? 0;
+  return nodeScore(node, scores)?.avg ?? 0;
+}
 
 /** Score of a fully learned topic for the header: the second-to-last level threshold (light blue). */
 export const topicMax = () => PROGRESS.levels[PROGRESS.levels.length - 2].score;
