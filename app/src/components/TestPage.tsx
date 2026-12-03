@@ -80,16 +80,19 @@ export default function TestPage({ questions, mode, topicTitle, onRetry, onAnswe
             {q.options.map((opt, j) => {
               const state = !revealed ? '' : j === q.answer ? 'right' : picked[i] === j ? 'wrong' : '';
               return (
-                <Radio
+                // The whole row is one radio button: a click anywhere on it picks the option.
+                <Radio.Card
                   key={j}
                   className={`test-option ${state}`}
                   name={`q${i}`}
                   checked={picked[i] === j}
                   disabled={revealed}
-                  onChange={() => pick(i, j)}
-                  label={tr(opt)}
-                  size="xs"
-                />
+                  withBorder={false}
+                  onClick={() => !revealed && picked[i] !== j && pick(i, j)}
+                >
+                  <Radio.Indicator size="xs" disabled={revealed} />
+                  <span>{tr(opt)}</span>
+                </Radio.Card>
               );
             })}
             {revealed && q.explain && <div className="test-explain">{tr(q.explain)}</div>}

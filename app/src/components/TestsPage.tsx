@@ -247,7 +247,11 @@ export default function TestsPage({ program, index, progress, scores, pointStats
     return ids.map((id) => tests[id] ?? got[id]).filter(Boolean);
   };
 
+  /** Loading the other topics can take a while: a second click must not start another test. */
+  const [starting, setStarting] = useState(false);
   const start = async () => {
+    if (starting) return;
+    setStarting(true);
     let others: TopicTest[] = [];
     if (rCount > 0) {
       try {
@@ -256,6 +260,7 @@ export default function TestsPage({ program, index, progress, scores, pointStats
         setError(String(e)); // the rounds still work, only without noise cards
       }
     }
+    setStarting(false);
     const qs = pickQuestions(leveled, qCount);
     const rs = buildRounds(leveled, rCount, [...chosen, ...others]);
     setQuestions(qs);
@@ -452,7 +457,7 @@ export default function TestsPage({ program, index, progress, scores, pointStats
         </div>
         <div className="test-foot">
           <span className="muted">{msg.startSummary(qCount, rCount)}</span>
-          <Button size="sm" rightSection={<IconPlayerPlay size={14} />} onClick={start} disabled={!ready || qCount + rCount === 0}>
+          <Button size="sm" rightSection={<IconPlayerPlay size={14} />} onClick={start} loading={starting} disabled={!ready || qCount + rCount === 0}>
             {msg.start}
           </Button>
         </div>

@@ -182,12 +182,12 @@ a:hover { text-decoration-color: currentColor; }
 .test-q { display: flex; align-items: flex-start; gap: 12px; font-weight: 600; margin-bottom: 8px; }
 .test-q > span:first-child { flex: 1; }
 .test-option {
-  display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--radius-sm); cursor: pointer;
+  display: flex; align-items: center; gap: 10px; width: calc(100% + 16px); padding: 6px 8px; margin: 0 -8px;
+  border-radius: var(--radius-sm); background: transparent; color: inherit; font-size: var(--mantine-font-size-xs); text-align: left; cursor: pointer;
 }
-.test-option:hover { background: var(--hover); }
-/* A judged question locks its radios; its options stay readable. */
-.test-option .mantine-Radio-label[data-disabled] { color: inherit; cursor: default; }
-.test-option .mantine-Radio-body, .test-option .mantine-Radio-label { cursor: inherit; }
+.test-option:hover:not(:disabled) { background: var(--hover); }
+/* A judged question locks its options; they stay readable. */
+.test-option:disabled { cursor: default; opacity: 1; color: inherit; }
 .test-option.right { background: color-mix(in srgb, var(--success) 14%, transparent); font-weight: 600; }
 .test-option.wrong { background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .test-explain { margin-top: 8px; font-size: 13px; color: var(--muted); }
