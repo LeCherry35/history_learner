@@ -43,7 +43,7 @@ if (!all("SELECT id FROM node WHERE id = ? AND level = 'topic'", topicId).length
 if (file === '--show') {
   // What to read before writing: the topic's points, people and works, and its current test.
   const text = (table: string, id: string, lang: string) => all(`SELECT * FROM ${table} WHERE id = ? AND lang = ?`, id, lang)[0];
-  const nodes = all('SELECT id FROM node WHERE id = ? OR parent_id = ? ORDER BY parent_id IS NOT NULL, pos', topicId, topicId);
+  const nodes = all('SELECT id FROM node WHERE id = ? OR parent_id = ? ORDER BY id <> ?, pos', topicId, topicId, topicId);
   for (const [n, { id }] of nodes.entries()) {
     const t = text('node_text', id, 'ru') ?? text('node_text', id, 'en');
     console.log(`\n## ${n ? `${n}. ` : ''}${t.title}${t.intro ? `\n${t.intro}` : ''}`);

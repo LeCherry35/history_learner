@@ -1,12 +1,12 @@
 # Tests: levels and writing rules
 
-Data and mixing: `app.md` → Tests.
+Data and mixing: `app.md` → Tests. Question types and what makes a good question: `questions.md`.
 
 ## Question levels (`level` field)
 - **easy** — the core: main events, key rulers, capitals, famous works. What someone who read the topic once should know.
 - **medium** — dates, causes and consequences, secondary figures, works and their authors, terms.
 - **hard** — specific details, lesser figures, links to other topics, interpretation ("why", "what changed"); distractors are close.
-- **Course topics** (`conventions.md` → Course): medium and hard questions added for the course check understanding only: "why", "how", "what made … possible", "what changed", comparisons and long-term consequences. Not a bare date or name.
+- Every level mixes recall and understanding questions (`questions.md`); a level is set by how well-known and how exact the fact is, and how close the distractors are.
 
 ## Visual rounds: slot levels
 Every slot (box) has its own level, so one mixed round can hold slots of different levels; the level checkboxes filter slots as they filter questions.
@@ -22,9 +22,9 @@ Every question and every slot is tied to 1–3 points of its topic (tables `ques
 - New questions and slots get `points` in the `tests-add.ts` file. Existing ones: `npx tsx scripts/tests-points.ts <topicId> --show`, then a file `app/data/tests-new/points/<slug>.json` `{ "q12": [1, 3], "m810": [2] }` (point numbers as `--show` prints them; every question and slot of the topic), `--dry`, then without it. One topic at a time, as below.
 
 ## Target size
-- Course topics: 20 easy + 5 medium + 5 hard. Topics that already had 10/10/10 keep them and get +10 easy, +5 medium and +5 hard understanding questions (20/15/15).
-- Other topics: 10 easy + 10 medium + 10 hard.
-- Visual: 2–4 rounds of the fixed kinds (`KINDS` in `app/src/testMix.ts`) that fit; 6–9 slots each, spread over the levels (about 3 easy, 3 medium, 2–3 hard).
+A recommended baseline per topic, course or not; the real number may differ with the topic's size. Existing topics keep what they have.
+- Questions: 30 easy + 10 medium + 5 hard.
+- Visual: 10 easy + 5 medium + 3 hard slots, in 2–4 rounds of the fixed kinds (`KINDS` in `app/src/testMix.ts`) that fit, 6–9 slots each.
 
 ## How to add (one topic at a time)
 Strictly one topic at a time, never several composed in memory: if the context ends, at most one topic is lost.

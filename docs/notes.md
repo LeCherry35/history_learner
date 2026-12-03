@@ -6,13 +6,13 @@
   - think through which kinds make sense, so that slots and cards within a kind are always comparable;
   - work through the topics' rounds and add more kinds;
   - make the visual test prettier and more engaging.
-- Tests for Middle Ages 3.6 (Salians and Staufer) and Russia under the first Romanovs have levels assigned but are not topped up to 10/10/10 (`tests.md`).
+- Tests for Middle Ages 3.6 (Salians and Staufer) and Russia under the first Romanovs have levels assigned but are not topped up to the baseline (`tests.md` → Target size).
 
 - Facts for Middle Ages 3.9–4.23 (41 topics) are not written yet.
 
 - Films: review the drafts; other eras; people missing from the program and so not linked (William Wallace, Robert the Bruce, Baldwin IV, Balian of Ibelin, Hamza, Margaret Beaufort). Films about Scotland are linked to periods, since there is no topic.
 
-- Course: deeper levels after `basic`; course-only filter, course progress and test; tests and facts for the course topics that have none.
+- Course: deeper levels after `basic`; course-only filter, course progress and test; tests for the course topics of other eras (the Middle Ages are done, in Russian only); facts for the course topics that have none.
 
 ## Decisions to keep in mind
 - The basic course was selected by AI from topic titles, not from their points; the list was approved by the user.
