@@ -173,6 +173,7 @@ export interface PointStat {
 export type PointStats = Record<string, PointStat>;
 
 export interface RandomFact {
+  id: string;
   topicId: string;
   level: 'basic' | 'advanced';
   text: string;

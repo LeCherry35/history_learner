@@ -31,6 +31,9 @@ export const api = {
   pointStats: () => request<PointStats>('GET', '/api/points/stats'),
   solved: () => request<string[]>('GET', '/api/answers/solved'),
   answer: (answers: Answer[]) => request<Scores>('POST', '/api/answers', { answers }),
+  reports: () => request<string[]>('GET', '/api/reports'),
+  report: (id: string, reported: boolean) =>
+    request<string[]>('PUT', `/api/reports/${encodeURIComponent(id)}`, { reported }),
 };
 
 /** MIME type used for drag & drop payloads (the node id). */

@@ -11,7 +11,7 @@ export const defaultDbFile = path.resolve(here, '..', 'data', 'learner.db');
 /** Language the content of a table is written in; the other languages are translations of it. */
 export const SOURCE = { program: 'en', content: 'ru' } as const satisfies Record<string, Lang>;
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 /** Upgrades of an existing database: version → SQL that brings it there from the previous one. */
 const MIGRATIONS: Record<number, string> = {
   2: `CREATE TABLE answer (
@@ -122,6 +122,10 @@ const MIGRATIONS: Record<number, string> = {
     PRIMARY KEY (item_id, point_id)
   ) STRICT;
   CREATE INDEX match_item_point_point ON match_item_point(point_id);`,
+  7: `CREATE TABLE report (
+    item_id TEXT PRIMARY KEY,
+    at      TEXT NOT NULL
+  ) STRICT;`,
 };
 
 export function openDb(file: string): DatabaseSync {
@@ -404,6 +408,7 @@ export function loadTest(db: DatabaseSync, topicId: string): TopicTest | null {
 }
 
 export interface FactRow {
+  id: string;
   topicId: string;
   level: 'basic' | 'advanced';
   text: string;
@@ -417,7 +422,7 @@ export function loadFacts(db: DatabaseSync): FactRow[] {
   return all(db, "SELECT * FROM fact ORDER BY topic_id, level = 'advanced', pos").map((r) => {
     const source = text(r.id, SOURCE.content);
     const tr = Object.fromEntries(LANGS.map((l) => [l, text(r.id, l)]).filter(([, t]) => t !== source));
-    return { topicId: r.topic_id, level: r.level, text: source, tr };
+    return { id: r.id, topicId: r.topic_id, level: r.level, text: source, tr };
   });
 }
 

@@ -72,6 +72,8 @@ export const ru: Messages = {
 
   randomFact: 'Случайный факт',
   anotherFact: 'Ещё факт',
+  report: 'Сообщить об ошибке',
+  reported: 'Отмечено — нажмите, чтобы снять',
 
   level: { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' },
   levels: 'Уровни',

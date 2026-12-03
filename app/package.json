@@ -11,7 +11,8 @@
     "start": "tsx server/index.ts",
     "db:export": "tsx scripts/db.ts export",
     "db:import": "tsx scripts/db.ts import",
-    "db:check": "tsx scripts/db.ts check"
+    "db:check": "tsx scripts/db.ts check",
+    "reports": "tsx scripts/reports.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

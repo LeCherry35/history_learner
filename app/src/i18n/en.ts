@@ -67,6 +67,8 @@ export const en = {
 
   randomFact: 'Random fact',
   anotherFact: 'Another fact',
+  report: 'Report a problem',
+  reported: 'Reported — click to undo',
 
   level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   levels: 'Levels',

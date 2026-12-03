@@ -30,7 +30,8 @@ A local web app for working through the study program. It has three parts:
 - `GET /api/points/stats` — `{ [pointId]: { total, solved, score } }`: items tied to the point (questions and cards through their slot), those answered right, and the point's score (Points below).
 - `GET /api/answers/solved` — ids of questions and match cards answered right.
 - `POST /api/answers` `{ answers: [{ id, correct }] }` — logs judged answers (question or match card ids) and returns the scores; an unknown id is 400 and nothing is saved.
-- `GET /api/facts/random` — `{ topicId, title, level, text }` (`level`: `basic` | `advanced`): one random fact from topics whose status is `in_progress` (404 if none).
+- `GET /api/reports` — ids of reported questions and facts; `PUT /api/reports/:id` `{ reported }` flags or unflags one (400 for an id that is neither) and returns the ids.
+- `GET /api/facts/random` — `{ id, topicId, title, level, text }` (`level`: `basic` | `advanced`): one random fact from topics whose status is `in_progress` (404 if none).
 - Ids contain `/` and are sent URL-encoded.
 
 ## Program tree and IDs
@@ -162,3 +163,4 @@ The levels are one colour scale for scores. Between thresholds colours are inter
   - After Check: the score and the ✓ / ✗ / — counts.
 - **Match test** (`MatchTest.tsx`): takes the mixed rounds. One round at a time, step buttons on top (stars once checked, a flag for results). Drag cards from the pool into boxes (HTML5 DnD); dropping into a full box returns its last card to the pool; clicking a placed card returns it. Check marks cards ✓/✗ and shows the missing answers faded; a perfect round fires confetti. A noise card belongs in the pool: in a box it is marked ✗ and counts as placed, so the progress bar does not give it away. Stars: 3 = 100%, 2 = ≥70%, 1 otherwise.
 - **Fact popup** (`FactPopup.tsx`): on every page load shows a random fact in a plain Mantine modal (compound `Modal.Root`), without a level badge or effects. "Another fact" loads another; Esc, backdrop click or "Close" close it. No in-progress topic with facts, or an error, means no popup.
+- **Report** (`ReportButton.tsx`, state in `src/reports.ts`): a small flag on each quiz question (right of the topic line) and in the fact popup (left of the buttons). One click flags the item as wrong (filled red flag), a second click unflags it. Flags are kept in the table `report` (`database.md`); `npm run reports` lists them with their texts.

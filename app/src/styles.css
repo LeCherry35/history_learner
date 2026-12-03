@@ -302,7 +302,14 @@ a:hover { text-decoration-color: currentColor; }
 .fact-popup .fact-topic { font-size: 12px; margin-bottom: 12px; }
 .fact-popup p { margin: 0 0 20px; line-height: 1.6; }
 .fact-popup { padding: 20px 22px; border: 1px solid var(--border); }
-.fact-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.fact-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+
+/* Report flag (ReportButton) */
+.report-btn { opacity: 0.6; }
+.report-btn:hover, .report-btn.on { opacity: 1; }
+.report-btn.on { color: var(--danger); }
+.report-btn.push-right { margin-left: auto; }
+.report-btn.push-left { margin-right: auto; }
 
 /* Tests page */
 .test-setup { flex: 1; min-width: 360px; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }

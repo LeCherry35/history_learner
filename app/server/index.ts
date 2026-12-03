@@ -144,6 +144,28 @@ app.post('/api/answers', (req, res) => {
   res.json(loadScores(db));
 });
 
+const reportedIds = () => db.prepare('SELECT item_id FROM report ORDER BY item_id').all().map((r) => r.item_id as string);
+
+/** Ids of questions and facts flagged as wrong. */
+app.get('/api/reports', (_req, res) => {
+  res.json(reportedIds());
+});
+
+/** Body { reported: boolean }: flags or unflags a question or fact. Returns the reported ids. */
+app.put('/api/reports/:id', (req, res) => {
+  const id = req.params.id;
+  const reported = req.body?.reported;
+  const known = db.prepare('SELECT 1 FROM question WHERE id = ? UNION SELECT 1 FROM fact WHERE id = ?').get(id, id);
+  if (typeof reported !== 'boolean' || !known) {
+    res.status(400).json({ error: 'invalid report' });
+    return;
+  }
+  if (reported) db.prepare('INSERT OR IGNORE INTO report VALUES (?, ?)').run(id, new Date().toISOString());
+  else db.prepare('DELETE FROM report WHERE item_id = ?').run(id);
+  exportUserData();
+  res.json(reportedIds());
+});
+
 /** A random fact of a topic that is in progress. */
 app.get('/api/facts/random', (_req, res) => {
   const items = store.get().items;

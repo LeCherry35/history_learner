@@ -24,7 +24,7 @@ const CONTENT: Record<string, string> = {
   film_node: 'film_id, node_id', film_person: 'film_id, person_id, role', film_work: 'film_id, work_id, relation',
   film_fact: 'film_id, fact_id', film_question: 'film_id, question_id', film_match_item: 'film_id, item_id',
 };
-const PROGRESS: Record<string, string> = { progress: 'node_id', note: 'id', answer: 'item_id, at' };
+const PROGRESS: Record<string, string> = { progress: 'node_id', note: 'id', answer: 'item_id, at', report: 'item_id' };
 
 const dumpTable = (db: DatabaseSync, table: string, order: string) => {
   const rows = db.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all();

@@ -302,3 +302,9 @@ CREATE TABLE answer (
   points   INTEGER NOT NULL,
   PRIMARY KEY (item_id, at)
 ) STRICT;
+
+-- Questions and facts the user flagged as wrong; item_id: 'q…' or 'f…' (no foreign key, like answer).
+CREATE TABLE report (
+  item_id TEXT PRIMARY KEY,
+  at      TEXT NOT NULL
+) STRICT;

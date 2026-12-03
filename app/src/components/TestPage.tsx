@@ -4,6 +4,7 @@ import { IconArrowRight, IconCheck, IconMinus, IconRefresh, IconX } from '@table
 import { trText, useLang } from '../i18n';
 import { difficultyStyle } from '../progress';
 import type { MixedQuestion } from '../testMix';
+import ReportButton from './ReportButton';
 import type { Answer, TestLevel } from '../types';
 
 export type QuizMode = 'end' | 'instant';
@@ -68,6 +69,7 @@ export default function TestPage({ questions, mode, topicTitle, onRetry, onAnswe
           <div key={i} className={`test-card ${verdict ?? ''}`}>
             <div className="test-topic">
               <LevelBadge level={q.level} /> {topicTitle(q)}
+              <ReportButton id={q.id} className="push-right" />
             </div>
             <div className="test-q">
               <span>{i + 1}. {tr(q.q)}</span>
